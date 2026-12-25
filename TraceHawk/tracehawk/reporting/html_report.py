@@ -21,6 +21,90 @@ def _source_names(event):
     return ", ".join(sorted(set(sources))) or "N/A"
 
 
+FILTER_BAR = """
+<div class="filters" id="filters" hidden>
+    <label>Search <input type="search" id="search" placeholder="User, IP, event ID"></label>
+    <label>Severity <select id="severity"><option value="">All</option>
+        <option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option></select></label>
+    <label>Status <select id="status"><option value="">All</option>
+        <option>NEW</option><option>INVESTIGATING</option><option>CONTAINED</option><option>RESOLVED</option></select></label>
+    <span id="shown" role="status"></span>
+</div>
+"""
+
+# Static script: no report data is placed inside it.
+FILTER_SCRIPT = """
+<script>
+(function () {
+    var bar = document.getElementById("filters");
+    var cards = document.querySelectorAll("section.incident");
+    var search = document.getElementById("search");
+    var severity = document.getElementById("severity");
+    var status = document.getElementById("status");
+    function apply() {
+        var text = search.value.trim().toLowerCase();
+        var count = 0;
+        cards.forEach(function (card) {
+            var match = (!severity.value || card.dataset.severity === severity.value)
+                && (!status.value || card.dataset.status === status.value)
+                && (!text || card.textContent.toLowerCase().indexOf(text) !== -1);
+            card.hidden = !match;
+            if (match) { count += 1; }
+        });
+        document.getElementById("shown").textContent =
+            "Showing " + count + " of " + cards.length + " incidents";
+    }
+    [search, severity, status].forEach(function (control) {
+        control.addEventListener("input", apply);
+    });
+    bar.hidden = false;
+    apply();
+}());
+</script>
+"""
+
+
+def _case_sections(report):
+    """Status, summary, affected entities and next checks."""
+    if "incident_key" not in report:
+        return []
+
+    html = [
+        f"<p><strong>Status:</strong> {safe(report.get('status'))} "
+        f'<span class="muted">Incident key {safe(report.get("incident_key"))}</span></p>'
+    ]
+    for old in report.get("needs_review") or []:
+        html.append(
+            '<p class="severity high">Needs review: this incident overlaps '
+            f"{safe(old.get('incident_key'))}, marked {safe(old.get('status'))}. "
+            "Its evidence has changed, so that status was not carried over.</p>"
+        )
+
+    html.append(f"<p>{safe(report.get('summary'))}</p>")
+    for label, values in (report.get("affected_entities") or {}).items():
+        html.append(
+            f"<p><strong>{safe(label.replace('_', ' ').capitalize().replace('ips', 'IPs'))}:</strong> "
+            f"{safe(', '.join(values) or 'none recorded')}</p>"
+        )
+
+    html.append('<div class="section"><h3>Suggested next checks</h3><ul>')
+    html.extend(
+        f"<li>{safe(item)}</li>" for item in report.get("recommendations", [])
+    )
+    html.append("</ul></div>")
+
+    if report.get("status_history"):
+        html.append('<div class="section"><h3>Status history</h3><ul>')
+        html.extend(
+            f"<li>{safe(entry.get('at'))}: {safe(entry.get('status'))}. "
+            f"{safe(entry.get('note') or 'No note.')}</li>"
+            for entry in report["status_history"]
+        )
+        html.append("</ul></div>")
+
+    return html
+
+
 def generate_html_report(reports, output_path, rejected_count=0):
     """Generate an HTML investigation report with alert evidence and provenance."""
     path = Path(output_path)
@@ -78,6 +162,9 @@ def generate_html_report(reports, output_path, rejected_count=0):
             th { background: #f3f4f6; }
             .reason { margin: 8px 0; }
             .muted { color: #6b7280; font-size: 13px; }
+            .filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 25px; }
+            .filters[hidden], section[hidden] { display: none; }
+            .filters input, .filters select { font: inherit; padding: 6px 10px; }
             footer { text-align: center; color: #6b7280; margin-top: 30px; font-size: 13px; }
         </style>
         """,
@@ -105,6 +192,9 @@ def generate_html_report(reports, output_path, rejected_count=0):
             '<p>No alerts met the current incident-creation criteria.</p></div>'
         )
 
+    if reports:
+        html.append(FILTER_BAR)
+
     for report in reports:
         severity_data = report.get("severity", {})
         severity = severity_data.get("severity", "UNKNOWN")
@@ -113,7 +203,10 @@ def generate_html_report(reports, output_path, rejected_count=0):
         quality = severity_data.get("evidence_quality", "NOT AVAILABLE")
         quality_score = severity_data.get("evidence_quality_score", "N/A")
 
-        html.append('<section class="incident">')
+        html.append(
+            f'<section class="incident" data-severity="{safe(severity)}" '
+            f'data-status="{safe(report.get("status", "NEW"))}">'
+        )
         html.append(f"<h2>{safe(report.get('incident_id'))}</h2>")
         html.append(f"<p><strong>User:</strong> {safe(report.get('username'))}</p>")
         affected_users = report.get("affected_users") or []
@@ -132,6 +225,8 @@ def generate_html_report(reports, output_path, rejected_count=0):
             f'<p class="severity {safe(severity.lower())}">'
             f"Severity: {safe(severity)}</p>"
         )
+
+        html.extend(_case_sections(report))
 
         html.append('<div class="summary">')
         metrics = [
@@ -289,6 +384,9 @@ def generate_html_report(reports, output_path, rejected_count=0):
         html.append("</table></div>")
         html.append("</div>")
         html.append("</section>")
+
+    if reports:
+        html.append(FILTER_SCRIPT)
 
     html.extend([
         "<footer>Generated by TraceHawk Security Engine</footer>",

@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 .env
 data/output/
+data/case_status.json
+data/case_status.tmp

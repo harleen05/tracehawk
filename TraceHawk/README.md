@@ -122,6 +122,18 @@ Generated files are written to the directory configured by `reporting.output_dir
 - In the CSV export, text starting like a spreadsheet formula is prefixed with `'`. JSON exports keep original values.
 - Each run writes `tracehawk.log` to the output directory, replacing the previous one. A configuration error is shown on the console only. After a failed run, reports from the earlier run remain in the output directory.
 
+## Investigating Incidents
+
+Each incident has a key (`IK-...`) derived from the content of its source records, a summary, affected accounts, addresses and sessions, and suggested next checks. The HTML report can be searched and filtered by severity and status.
+
+```bash
+python case.py list
+python case.py set IK-<key> INVESTIGATING --note "Contacting the owner"
+python main.py
+```
+
+Statuses are `NEW`, `INVESTIGATING`, `CONTAINED` and `RESOLVED`. Only `case.py` changes them, and the last two need a note. They record what an analyst says was done; TraceHawk performs no containment. History is saved in `data/case_status.json` (not committed to Git; back it up if it matters). If an incident's evidence changes, its key changes and it is flagged for review without inheriting the old status.
+
 ## Evaluation
 
 ```bash

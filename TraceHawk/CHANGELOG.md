@@ -1,5 +1,15 @@
 # Changelog
 
+## TraceHawk update — Investigation workflow and report filtering
+
+- Added stable incident keys based on source record content.
+- Added analyst-controlled status with history (`case.py`); the pipeline never changes it.
+- Changed incidents are flagged for review instead of inheriting an earlier status.
+- Added incident summaries, affected entities and suggested next checks.
+- Added search, severity and status filtering to the self-contained HTML report.
+
+Validation: 104 tests passed on Python 3.13 (Linux); the sample result and evaluation scores are unchanged. Report filtering was checked in headless Chromium.
+
 ## TraceHawk update — Robustness
 
 - Invalid log records are set aside in `rejected_records.json` instead of stopping the run.

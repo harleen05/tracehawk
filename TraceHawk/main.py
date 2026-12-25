@@ -8,7 +8,11 @@ from tracehawk.normalization.normalizer import normalize_events
 from tracehawk.normalization.reconciler import reconcile_duplicate_events
 from tracehawk.detection.rules import run_detection
 from tracehawk.correlation.engine import correlate_events
+from tracehawk.investigation.cases import (
+    apply_status, evidence_fingerprints, incident_key, load_store,
+)
 from tracehawk.investigation.incidents import build_incidents
+from tracehawk.investigation.summary import describe
 from tracehawk.investigation.severity import calculate_severity
 from tracehawk.reporting.exporter import export_json, export_csv
 from tracehawk.reporting.html_report import generate_html_report
@@ -117,6 +121,7 @@ def _run_pipeline(base_dir, config, config_path, output_dir):
     )
     print(f"Security incidents created: {len(incidents)}")
 
+    cases = load_store(base_dir / "data" / "case_status.json")
     reports = []
     for index, incident in enumerate(incidents, start=1):
         severity = calculate_severity(
@@ -148,10 +153,21 @@ def _run_pipeline(base_dir, config, config_path, output_dir):
                 for event in incident["timeline"]
             ],
         }
+        fingerprints = evidence_fingerprints(
+            report["timeline"], report["context_event_ids"]
+        )
+        report["incident_key"] = incident_key(fingerprints)
+        report["evidence_fingerprints"] = fingerprints
+        report.update(describe(report))
+        apply_status(report, cases)
         reports.append(report)
 
         print("\n" + "-" * 55)
         print(f"Incident: {report['incident_id']}")
+        print(f"Key: {report['incident_key']}")
+        print(f"Status: {report['status']}")
+        if report["needs_review"]:
+            print("Needs review: overlaps an earlier case that has changed.")
         print(f"User: {report['username']}")
         print(f"Severity: {severity['severity']}")
         print(f"Score: {severity['score']}")
