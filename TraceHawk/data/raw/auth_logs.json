@@ -1,1 +1,41 @@
-[]
+[
+  {
+    "timestamp": "2026-12-24T10:00:00Z",
+    "event": "login_failed",
+    "username": "alice",
+    "source_ip": "192.168.1.105"
+  },
+  {
+    "timestamp": "2026-12-24T10:01:00Z",
+    "event": "login_failed",
+    "username": "alice",
+    "source_ip": "192.168.1.105"
+  },
+  {
+    "timestamp": "2026-12-24T10:02:00Z",
+    "event": "login_failed",
+    "username": "alice",
+    "source_ip": "192.168.1.105"
+  },
+  {
+    "timestamp": "2026-12-24T10:03:00Z",
+    "event": "login_success",
+    "username": "alice",
+    "source_ip": "192.168.1.105",
+    "session_id": "session_101"
+  },
+  {
+    "timestamp": "2026-12-24T10:04:00Z",
+    "event": "privilege_escalation",
+    "username": "alice",
+    "source_ip": "192.168.1.105",
+    "session_id": "session_101"
+  },
+  {
+    "timestamp": "2026-12-24T10:05:00Z",
+    "event": "login_success",
+    "username": "bob",
+    "source_ip": "192.168.1.110",
+    "session_id": "session_102"
+  }
+]

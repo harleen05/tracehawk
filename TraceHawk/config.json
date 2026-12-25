@@ -1,0 +1,12 @@
+{
+  "detection": {
+    "failed_login_threshold": 3,
+    "time_window_minutes": 5
+  },
+  "correlation": {
+    "time_window_minutes": 10
+  },
+  "reporting": {
+    "output_directory": "data/output"
+  }
+}

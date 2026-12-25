@@ -1,1 +1,21 @@
-[]
+[
+  {
+    "time": "2026-12-24T10:04:00Z",
+    "action": "privilege_escalation",
+    "user": "alice",
+    "session": "session_101"
+  },
+  {
+    "time": "2026-12-24T10:06:00Z",
+    "action": "file_access",
+    "user": "alice",
+    "session": "session_101",
+    "resource": "/restricted/config"
+  },
+  {
+    "time": "2026-12-24T10:07:00Z",
+    "action": "normal_process_start",
+    "user": "bob",
+    "session": "session_102"
+  }
+]

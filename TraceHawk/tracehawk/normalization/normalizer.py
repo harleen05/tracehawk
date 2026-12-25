@@ -1,0 +1,75 @@
+from datetime import datetime, timezone
+
+
+def parse_timestamp(value):
+    """
+    Parse timestamp and convert it to UTC.
+    """
+
+    if not isinstance(value, str):
+        raise ValueError("Timestamp must be a string.")
+
+    timestamp = datetime.fromisoformat(
+        value.replace("Z", "+00:00")
+    )
+
+    if timestamp.tzinfo is None:
+        raise ValueError(
+            "Timestamp must include a timezone."
+        )
+
+    return timestamp.astimezone(timezone.utc)
+
+
+def normalize_event(record, source):
+    """
+    Convert source-specific logs into a common schema.
+    """
+
+    timestamp = record.get(
+        "timestamp", record.get("time")
+    )
+
+    event_type = record.get(
+        "event", record.get("action")
+    )
+
+    username = record.get(
+        "username", record.get("user")
+    )
+
+    if not timestamp or not event_type or not username:
+        raise ValueError("Missing required event fields.")
+
+    return {
+        "event_id": None,
+        "timestamp": parse_timestamp(timestamp),
+        "event_type": event_type,
+        "username": username,
+        "source_ip": record.get("source_ip"),
+        "session_id": record.get(
+            "session_id", record.get("session")
+        ),
+        "source": source,
+        "severity": "low",
+        "metadata": {
+            key: value
+            for key, value in record.items()
+            if key not in {
+                "timestamp", "time", "event",
+                "action", "username", "user",
+                "source_ip", "session_id", "session"
+            }
+        }
+    }
+
+
+def normalize_events(records, source):
+    normalized = []
+
+    for index, record in enumerate(records, start=1):
+        event = normalize_event(record, source)
+        event["event_id"] = f"{source.upper()}_{index:04d}"
+        normalized.append(event)
+
+    return normalized
