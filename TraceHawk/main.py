@@ -51,12 +51,9 @@ def main():
     alerts = run_detection(canonical_events)
     print(f"Alerts generated: {len(alerts)}")
 
-    correlation_window = config.get("correlation", {}).get(
-        "time_window_minutes", 10
-    )
     investigation_groups = correlate_events(
         canonical_events,
-        time_window_minutes=correlation_window,
+        **config.get("correlation", {}),
     )
     print(f"Investigation groups: {len(investigation_groups)}")
 
@@ -80,6 +77,7 @@ def main():
             "username": incident["username"],
             "affected_users": incident["affected_users"],
             "context_event_ids": incident["context_event_ids"],
+            "correlation_links": incident["correlation_links"],
             "start_time": (
                 incident["start_time"].isoformat()
                 if incident["start_time"] else None

@@ -8,7 +8,9 @@
     "spray_max_success_ratio": 0.5
   },
   "correlation": {
-    "time_window_minutes": 10
+    "time_window_minutes": 10,
+    "session_window_minutes": 60,
+    "max_ip_chain_minutes": 30
   },
   "reporting": {
     "output_directory": "data/output"

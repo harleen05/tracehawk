@@ -53,12 +53,7 @@ def run_scenario(scenario, config_path):
     _, canonical = reconcile_duplicate_events(events)
 
     alerts = run_detection(canonical, config_path=config_path)
-    groups = correlate_events(
-        canonical,
-        time_window_minutes=config.get("correlation", {}).get(
-            "time_window_minutes", 10
-        ),
-    )
+    groups = correlate_events(canonical, **config.get("correlation", {}))
     severities = [
         calculate_severity(item["alerts"], item["timeline"])["severity"]
         for item in build_incidents(canonical, alerts, groups)

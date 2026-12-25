@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from tracehawk.evaluation.evaluator import evaluate, load_scenarios
+from tracehawk.evaluation.grouping import evaluate_grouping
 from tracehawk.reporting.exporter import export_json
 
 ROOT = Path(__file__).resolve().parent
@@ -55,6 +56,24 @@ def main():
             notes.append(f"benign incident ({item['highest_severity']})")
         if notes:
             print(f"  {item['id']} {item['description']}: {'; '.join(notes)}")
+
+    grouping = evaluate_grouping(
+        ROOT / "data" / "evaluation" / "grouping.json",
+        str(ROOT / "config.json"),
+    )
+    report["grouping"] = grouping
+    print(
+        f"\nCorrelation grouping ({grouping['scenario_count']} scenarios, "
+        "scored per pair of events)"
+    )
+    print(header)
+    print(_row("event pairs", grouping["pairs"]))
+    for item in grouping["mismatched"]:
+        print(
+            f"  {item['id']} {item['description']}: "
+            f"{item['wrongly_joined_pairs']} wrongly joined, "
+            f"{item['wrongly_split_pairs']} wrongly split"
+        )
 
     output = ROOT / "data" / "output" / "evaluation_report.json"
     export_json(report, str(output))

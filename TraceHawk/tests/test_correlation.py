@@ -72,3 +72,61 @@ def test_unrelated_users_are_separate():
     incidents = correlate_events(events)
 
     assert len(incidents) == 0
+
+def test_different_sessions_on_one_ip_are_separate():
+    events = [
+        make_event("E1", 0, "login_success", ip="1.1.1.1", session="A"),
+        make_event("E2", 1, "file_access", ip="1.1.1.1", session="A"),
+        make_event("E3", 2, "login_success", ip="1.1.1.1", session="B"),
+        make_event("E4", 3, "file_access", ip="1.1.1.1", session="B"),
+    ]
+
+    groups = correlate_events(events)
+
+    assert [g["event_ids"] for g in groups] == [["E1", "E2"], ["E3", "E4"]]
+
+
+def test_ip_only_chain_is_limited():
+    events = [
+        make_event(f"E{n}", n * 8, "page_view", ip="1.1.1.1")
+        for n in range(7)
+    ]
+
+    groups = correlate_events(events)
+
+    assert len(groups) > 1
+    assert all(
+        g["end_time"] - g["start_time"] <= timedelta(minutes=30)
+        for g in groups
+    )
+
+
+def test_session_links_beyond_the_ip_window():
+    events = [
+        make_event("E1", 0, "login_success", session="A"),
+        make_event("E2", 45, "file_access", session="A"),
+    ]
+
+    assert len(correlate_events(events)) == 1
+
+
+def test_session_link_stops_at_its_window():
+    events = [
+        make_event("E1", 0, "login_success", session="A"),
+        make_event("E2", 45, "file_access", session="A"),
+    ]
+
+    assert correlate_events(events, session_window_minutes=30) == []
+
+
+def test_links_explain_the_grouping():
+    events = [
+        make_event("E1", 0, "login_success", ip="1.1.1.1", session="A"),
+        make_event("E2", 1, "file_access", ip="2.2.2.2", session="A"),
+    ]
+
+    link = correlate_events(events)[0]["links"][0]
+
+    assert link["type"] == "session"
+    assert "source IP differs" in link["reason"]
+    assert link["seconds_apart"] == 60

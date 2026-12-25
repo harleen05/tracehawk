@@ -237,6 +237,24 @@ def generate_html_report(reports, output_path):
             html.append("</div>")
         html.append("</div>")
 
+        links = report.get("correlation_links") or []
+        if links:
+            html.append('<div class="section"><h3>Why events were grouped</h3>')
+            html.append(
+                '<div class="table-wrap"><table><tr><th>Event</th>'
+                "<th>Linked to</th><th>Seconds apart</th><th>Reason</th></tr>"
+            )
+            for link in links:
+                html.append(
+                    "<tr>"
+                    f"<td>{safe(link.get('first_event_id'))}</td>"
+                    f"<td>{safe(link.get('second_event_id'))}</td>"
+                    f"<td>{safe(link.get('seconds_apart'))}</td>"
+                    f"<td>{safe(link.get('reason'))}</td>"
+                    "</tr>"
+                )
+            html.append("</table></div></div>")
+
         # Canonical timeline, with source provenance.
         html.append('<div class="section"><h3>Canonical investigation timeline and provenance</h3>')
         html.append('<div class="table-wrap"><table><tr>')

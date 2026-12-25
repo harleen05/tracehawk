@@ -139,7 +139,8 @@ Evidence quality measures reference coverage, provenance diversity, temporal evi
 - Detection rules and severity weights are heuristic and require tuning against labelled datasets.
 - An unfamiliar source IP is only identified relative to successful-login history present in the input; this is not a complete user baseline.
 - Duplicate reconciliation is heuristic. It may miss duplicates or identify false duplicate candidates when independent events share the same attributes.
-- Graph correlation uses user, source IP, session, and timestamp relationships. These identifiers are useful context but are not independently sufficient to establish malicious intent.
+- Events are linked only for the same username: by shared session (up to `session_window_minutes`, even if the IP changes) or by shared IP (up to `time_window_minutes`, never joining two sessions, with sessionless chains capped at `max_ip_chain_minutes`). Slow activity longer than that cap is split across groups. Reports list the links that formed each group.
+- Correlation uses user, source IP, session, and timestamp relationships. These identifiers are useful context but are not independently sufficient to establish malicious intent.
 - The prototype does not perform automated containment or remediation.
 - Synthetic evaluation does not establish production detection effectiveness.
 - Correlation and reconciliation require further optimisation for high-volume environments.

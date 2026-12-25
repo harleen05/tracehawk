@@ -1,0 +1,483 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "G01",
+      "description": "Failures, login, then activity in that session",
+      "events": [
+        {
+          "timestamp": "2026-11-03T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:02:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:03:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        },
+        {
+          "timestamp": "2026-11-03T09:04:00Z",
+          "event": "file_access",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        }
+      ],
+      "expected_groups": [
+        [
+          "AUTHENTICATION_0001",
+          "AUTHENTICATION_0002",
+          "AUTHENTICATION_0003",
+          "AUTHENTICATION_0004",
+          "AUTHENTICATION_0005"
+        ]
+      ]
+    },
+    {
+      "id": "G02",
+      "description": "Separate sessions from one address, nine minutes apart",
+      "events": [
+        {
+          "timestamp": "2026-11-03T09:00:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s0"
+        },
+        {
+          "timestamp": "2026-11-03T09:09:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        },
+        {
+          "timestamp": "2026-11-03T09:18:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s2"
+        },
+        {
+          "timestamp": "2026-11-03T09:27:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s3"
+        },
+        {
+          "timestamp": "2026-11-03T09:36:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s4"
+        },
+        {
+          "timestamp": "2026-11-03T09:45:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s5"
+        }
+      ],
+      "expected_groups": [
+        [
+          "AUTHENTICATION_0001"
+        ],
+        [
+          "AUTHENTICATION_0002"
+        ],
+        [
+          "AUTHENTICATION_0003"
+        ],
+        [
+          "AUTHENTICATION_0004"
+        ],
+        [
+          "AUTHENTICATION_0005"
+        ],
+        [
+          "AUTHENTICATION_0006"
+        ]
+      ]
+    },
+    {
+      "id": "G03",
+      "description": "Two sessions from one address, two minutes apart",
+      "events": [
+        {
+          "timestamp": "2026-11-03T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        },
+        {
+          "timestamp": "2026-11-03T09:01:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        },
+        {
+          "timestamp": "2026-11-03T09:02:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "b"
+        },
+        {
+          "timestamp": "2026-11-03T09:03:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "b"
+        }
+      ],
+      "expected_groups": [
+        [
+          "AUTHENTICATION_0001",
+          "AUTHENTICATION_0002"
+        ],
+        [
+          "AUTHENTICATION_0003",
+          "AUTHENTICATION_0004"
+        ]
+      ]
+    },
+    {
+      "id": "G04",
+      "description": "One session with 25 minute pauses",
+      "events": [
+        {
+          "timestamp": "2026-11-03T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        },
+        {
+          "timestamp": "2026-11-03T09:25:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        },
+        {
+          "timestamp": "2026-11-03T09:50:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        }
+      ],
+      "expected_groups": [
+        [
+          "AUTHENTICATION_0001",
+          "AUTHENTICATION_0002",
+          "AUTHENTICATION_0003"
+        ]
+      ]
+    },
+    {
+      "id": "G05",
+      "description": "Session identifier reused three hours later",
+      "events": [
+        {
+          "timestamp": "2026-11-03T09:00:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        },
+        {
+          "timestamp": "2026-11-03T09:01:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        },
+        {
+          "timestamp": "2026-11-03T12:00:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        },
+        {
+          "timestamp": "2026-11-03T12:01:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        }
+      ],
+      "expected_groups": [
+        [
+          "AUTHENTICATION_0001",
+          "AUTHENTICATION_0002"
+        ],
+        [
+          "AUTHENTICATION_0003",
+          "AUTHENTICATION_0004"
+        ]
+      ]
+    },
+    {
+      "id": "G06",
+      "description": "Two users behind one address",
+      "events": [
+        {
+          "timestamp": "2026-11-03T09:00:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:01:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:02:00Z",
+          "event": "page_view",
+          "username": "bob",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:03:00Z",
+          "event": "page_view",
+          "username": "bob",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "expected_groups": [
+        [
+          "AUTHENTICATION_0001",
+          "AUTHENTICATION_0002"
+        ],
+        [
+          "AUTHENTICATION_0003",
+          "AUTHENTICATION_0004"
+        ]
+      ]
+    },
+    {
+      "id": "G07",
+      "description": "Slow guessing every eight minutes for 48 minutes",
+      "events": [
+        {
+          "timestamp": "2026-11-03T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:08:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:16:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:24:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:32:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:40:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:48:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "expected_groups": [
+        [
+          "AUTHENTICATION_0001",
+          "AUTHENTICATION_0002",
+          "AUTHENTICATION_0003",
+          "AUTHENTICATION_0004",
+          "AUTHENTICATION_0005",
+          "AUTHENTICATION_0006",
+          "AUTHENTICATION_0007"
+        ]
+      ]
+    },
+    {
+      "id": "G08",
+      "description": "Address changes inside one session",
+      "events": [
+        {
+          "timestamp": "2026-11-03T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        },
+        {
+          "timestamp": "2026-11-03T09:05:00Z",
+          "event": "file_access",
+          "username": "alice",
+          "source_ip": "198.51.100.9",
+          "session_id": "a"
+        }
+      ],
+      "expected_groups": [
+        [
+          "AUTHENTICATION_0001",
+          "AUTHENTICATION_0002"
+        ]
+      ]
+    },
+    {
+      "id": "G09",
+      "description": "Session activity plus an event with only the address",
+      "events": [
+        {
+          "timestamp": "2026-11-03T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        },
+        {
+          "timestamp": "2026-11-03T09:01:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        },
+        {
+          "timestamp": "2026-11-03T09:03:00Z",
+          "event": "file_access",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "expected_groups": [
+        [
+          "AUTHENTICATION_0001",
+          "AUTHENTICATION_0002",
+          "AUTHENTICATION_0003"
+        ]
+      ]
+    },
+    {
+      "id": "G10",
+      "description": "Same user at two addresses, no sessions",
+      "events": [
+        {
+          "timestamp": "2026-11-03T09:00:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:01:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:01:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "198.51.100.9"
+        },
+        {
+          "timestamp": "2026-11-03T09:02:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "198.51.100.9"
+        }
+      ],
+      "expected_groups": [
+        [
+          "AUTHENTICATION_0001",
+          "AUTHENTICATION_0002"
+        ],
+        [
+          "AUTHENTICATION_0003",
+          "AUTHENTICATION_0004"
+        ]
+      ]
+    },
+    {
+      "id": "G11",
+      "description": "Address-only event between two sessions",
+      "events": [
+        {
+          "timestamp": "2026-11-03T09:00:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "a"
+        },
+        {
+          "timestamp": "2026-11-03T09:04:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-03T09:09:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "b"
+        },
+        {
+          "timestamp": "2026-11-03T09:10:00Z",
+          "event": "page_view",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "b"
+        }
+      ],
+      "expected_groups": [
+        [
+          "AUTHENTICATION_0001",
+          "AUTHENTICATION_0002"
+        ],
+        [
+          "AUTHENTICATION_0003",
+          "AUTHENTICATION_0004"
+        ]
+      ]
+    }
+  ]
+}

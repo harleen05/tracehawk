@@ -15,3 +15,14 @@ Same 24 scenario inputs as `BASELINE.md`.
 - Label change: M06 now expects TH-007, which did not exist when it was labelled.
 
 The changes were designed against these scenarios, including the TH-007 success-ratio guard against B05. The improvement therefore shows that the intended cases now behave as labelled, not that detection would improve this much on unseen data.
+
+## Correlation grouping
+
+11 labelled scenarios in `grouping.json`. A positive is a pair of events that belong in the same group.
+
+| | Precision | Recall | F1 | False-positive rate |
+|---|---|---|---|---|
+| Before | 0.66 | 0.94 | 0.78 | 0.66 |
+| After | 1.00 | 0.75 | 0.86 | 0.00 |
+
+Precision improved and recall fell. All remaining errors are in G07: slow guessing over 48 minutes is split because of the 30-minute chain cap. The scenarios were written for this change, so they are a regression check rather than independent evidence.

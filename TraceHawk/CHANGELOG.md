@@ -1,5 +1,15 @@
 # Changelog
 
+## TraceHawk update — Explainable correlation
+
+- IP links no longer join different sessions, and sessionless events chain for at most `max_ip_chain_minutes` (30).
+- Shared sessions link events up to `session_window_minutes` (60) apart, including across an IP change, which is noted in the reason.
+- Each group and incident records the links that formed it; the HTML report shows them.
+- Added 11 labelled grouping scenarios, scored by `evaluate.py`.
+- Known trade-off: slow activity longer than the chain cap is split.
+
+Validation: 74 tests passed on Python 3.13 (Linux); the sample run is unchanged.
+
 ## TraceHawk update — Detection tuning
 
 - Event names are matched case-insensitively; `raw_record` keeps the original value.

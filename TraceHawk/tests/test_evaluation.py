@@ -53,3 +53,15 @@ def test_evaluation_is_reproducible_and_counts_every_scenario():
     for result in first["rules"].values():
         total = sum(result[key] for key in ("tp", "fp", "fn", "tn"))
         assert total == len(scenarios)
+
+
+def test_grouping_labels_reference_real_events_once():
+    path = ROOT / "data" / "evaluation" / "grouping.json"
+    scenarios = json.loads(path.read_text(encoding="utf-8"))["scenarios"]
+
+    for scenario in scenarios:
+        ids = [i for group in scenario["expected_groups"] for i in group]
+        assert sorted(ids) == [
+            f"AUTHENTICATION_{n:04d}"
+            for n in range(1, len(scenario["events"]) + 1)
+        ]

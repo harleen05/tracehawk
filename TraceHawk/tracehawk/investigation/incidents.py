@@ -80,9 +80,11 @@ def build_incidents(events, alerts, investigation_groups):
 
         activity_ids = set()
         evidence_ids = set()
+        group_numbers = set()
         for index in members:
             activity_ids |= linking[index]
             evidence_ids |= set(alerts[index].get("event_ids", []))
+            group_numbers |= touched_groups[index]
             for number in touched_groups[index]:
                 activity_ids |= group_ids[number]
 
@@ -121,6 +123,11 @@ def build_incidents(events, alerts, investigation_groups):
             "start_time": activity[0]["timestamp"] if activity else None,
             "end_time": activity[-1]["timestamp"] if activity else None,
             "alerts": member_alerts,
+            "correlation_links": [
+                link
+                for number in sorted(group_numbers)
+                for link in investigation_groups[number].get("links", [])
+            ],
         })
 
     incidents.sort(
