@@ -24,6 +24,11 @@ def event_evidence(event):
         ),
         "username": event.get("username"),
         "source_ip": event.get("source_ip"),
+        "source": event.get("source"),
+"source_record_id": event.get("source_record_id"),
+"duplicate_group_id": event.get("duplicate_group_id"),
+"duplicate_sources": event.get("duplicate_sources", []),
+"source_records": event.get("source_records", []),
     }
 
 

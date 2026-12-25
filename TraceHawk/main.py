@@ -12,6 +12,13 @@ from tracehawk.reporting.exporter import export_json, export_csv
 
 from tracehawk.reporting.html_report import generate_html_report
 
+from tracehawk.normalization.reconciler import (
+    reconcile_duplicate_events
+)
+
+from tracehawk.normalization.reconciler import (
+    reconcile_duplicate_events,
+)
 
 def deduplicate_alerts(alerts):
     """Remove duplicate alerts using their rule and associated event IDs."""
@@ -151,21 +158,44 @@ def main():
     print(f"Loaded system logs: {len(system_logs)}")
 
     # 2. Normalise logs.
-    events = (
-        normalize_events(auth_logs, "authentication")
-        + normalize_events(system_logs, "system")
-    )
+    raw_events = (
+    normalize_events(auth_logs, "authentication")
+    + normalize_events(system_logs, "system")
+)
 
-    events.sort(
-        key=lambda event: event["timestamp"]
-    )
+    raw_events.sort(
+    key=lambda event: event["timestamp"]
+)
 
-    print(f"Normalised events: {len(events)}")
+    events, canonical_events = reconcile_duplicate_events(
+    raw_events
+)
+
+    print(f"Normalised source records: {len(events)}")
+    print(f"Unique canonical events: {len(canonical_events)}")
+    print(
+    f"Duplicate records identified: "
+    f"{len(events) - len(canonical_events)}"
+)
 
     # 3. Detect suspicious activities.
     alerts = run_detection(events)
 
     print(f"Alerts generated: {len(alerts)}")
+
+    alerts = run_detection(canonical_events)
+
+    investigation_groups = correlate_events(canonical_events)
+
+    incidents = build_incidents(
+    canonical_events,
+    alerts,
+    investigation_groups
+)
+    export_csv(
+    events,
+    "data/output/normalised_events.csv"
+)
 
     # 4. Correlate events.
     investigation_groups = correlate_events(events)

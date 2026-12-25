@@ -2,9 +2,7 @@ from datetime import datetime, timezone
 
 
 def parse_timestamp(value):
-    """
-    Parse timestamp and convert it to UTC.
-    """
+    """Parse timestamp and convert it to UTC."""
 
     if not isinstance(value, str):
         raise ValueError("Timestamp must be a string.")
@@ -22,9 +20,7 @@ def parse_timestamp(value):
 
 
 def normalize_event(record, source):
-    """
-    Convert source-specific logs into a common schema.
-    """
+    """Convert source-specific logs into a common schema."""
 
     timestamp = record.get(
         "timestamp", record.get("time")
@@ -43,6 +39,7 @@ def normalize_event(record, source):
 
     return {
         "event_id": None,
+        "source_record_id": None,
         "timestamp": parse_timestamp(timestamp),
         "event_type": event_type,
         "username": username,
@@ -56,20 +53,35 @@ def normalize_event(record, source):
             key: value
             for key, value in record.items()
             if key not in {
-                "timestamp", "time", "event",
-                "action", "username", "user",
-                "source_ip", "session_id", "session"
+                "timestamp", "time",
+                "event", "action",
+                "username", "user",
+                "source_ip",
+                "session_id", "session",
             }
-        }
+        },
+        # Preserve the original record for auditability.
+        "raw_record": dict(record),
     }
 
 
 def normalize_events(records, source):
+    """Normalise records and assign stable source-local identifiers."""
+
     normalized = []
 
     for index, record in enumerate(records, start=1):
+
         event = normalize_event(record, source)
-        event["event_id"] = f"{source.upper()}_{index:04d}"
+
+        event["event_id"] = (
+            f"{source.upper()}_{index:04d}"
+        )
+
+        event["source_record_id"] = (
+            f"{source.upper()}:{index:04d}"
+        )
+
         normalized.append(event)
 
     return normalized
