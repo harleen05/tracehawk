@@ -1,25 +1,135 @@
 from tracehawk.ingestion.loader import load_logs
 
-from tracehawk.normalization.normalizer import (
-    normalize_events
-)
+from tracehawk.normalization.normalizer import normalize_events
 
 from tracehawk.detection.rules import run_detection
 
 from tracehawk.correlation.engine import correlate_events
 
-from tracehawk.investigation.severity import (
-    calculate_severity
-)
+from tracehawk.investigation.severity import calculate_severity
 
-from tracehawk.reporting.exporter import (
-    export_json,
-    export_csv
-)
+from tracehawk.reporting.exporter import export_json, export_csv
 
-from tracehawk.reporting.html_report import (
-    generate_html_report
-)
+from tracehawk.reporting.html_report import generate_html_report
+
+
+def deduplicate_alerts(alerts):
+    """Remove duplicate alerts using their rule and associated event IDs."""
+
+    unique_alerts = {}
+
+    for alert in alerts:
+        key = (
+            alert.get("rule_id"),
+            tuple(sorted(alert.get("event_ids", [])))
+        )
+
+        unique_alerts[key] = alert
+
+    return list(unique_alerts.values())
+
+
+def build_incidents(events, alerts, investigation_groups):
+    """
+    Build incidents only when suspicious alerts are present.
+
+    Correlated groups without alerts remain contextual activity,
+    not security incidents. Alerts outside a correlated group
+    become standalone incidents.
+    """
+
+    event_map = {
+        event["event_id"]: event
+        for event in events
+    }
+
+    alerts = deduplicate_alerts(alerts)
+
+    assigned_alerts = set()
+    incidents = []
+
+    # 1. Associate alerts with correlated investigation groups.
+    for group in investigation_groups:
+
+        group_event_ids = set(group["event_ids"])
+
+        matching_alerts = [
+            (index, alert)
+            for index, alert in enumerate(alerts)
+            if group_event_ids.intersection(
+                alert.get("event_ids", [])
+            )
+        ]
+
+        if not matching_alerts:
+            continue
+
+        group_alerts = [
+            alert for _, alert in matching_alerts
+        ]
+
+        assigned_alerts.update(
+            index for index, _ in matching_alerts
+        )
+
+        incidents.append({
+            "username": group["username"],
+            "event_ids": list(group_event_ids),
+            "timeline": group["timeline"],
+            "start_time": group["start_time"],
+            "end_time": group["end_time"],
+            "alerts": group_alerts
+        })
+
+    # 2. Preserve alerts that do not belong to any correlated group.
+    for index, alert in enumerate(alerts):
+
+        if index in assigned_alerts:
+            continue
+
+        alert_event_ids = alert.get("event_ids", [])
+
+        alert_events = [
+            event_map[event_id]
+            for event_id in alert_event_ids
+            if event_id in event_map
+        ]
+
+        alert_events.sort(
+            key=lambda event: event["timestamp"]
+        )
+
+        incidents.append({
+            "username": (
+                alert_events[0]["username"]
+                if alert_events
+                else "unknown"
+            ),
+            "event_ids": [
+                event["event_id"]
+                for event in alert_events
+            ],
+            "timeline": alert_events,
+            "start_time": (
+                alert_events[0]["timestamp"]
+                if alert_events else None
+            ),
+            "end_time": (
+                alert_events[-1]["timestamp"]
+                if alert_events else None
+            ),
+            "alerts": [alert]
+        })
+
+    # 3. Sort incidents chronologically.
+    incidents.sort(
+        key=lambda incident: (
+            incident["start_time"] is None,
+            incident["start_time"]
+        )
+    )
+
+    return incidents
 
 
 def main():
@@ -28,7 +138,7 @@ def main():
     print("             TRACEHAWK SECURITY ENGINE")
     print("=" * 55)
 
-    # 1. Load logs
+    # 1. Load logs.
     auth_logs = load_logs(
         "data/raw/auth_logs.json"
     )
@@ -40,51 +150,62 @@ def main():
     print(f"\nLoaded authentication logs: {len(auth_logs)}")
     print(f"Loaded system logs: {len(system_logs)}")
 
-    # 2. Normalise logs
+    # 2. Normalise logs.
     events = (
         normalize_events(auth_logs, "authentication")
         + normalize_events(system_logs, "system")
     )
 
-    events.sort(key=lambda e: e["timestamp"])
+    events.sort(
+        key=lambda event: event["timestamp"]
+    )
 
     print(f"Normalised events: {len(events)}")
 
-    # 3. Detect suspicious activities
+    # 3. Detect suspicious activities.
     alerts = run_detection(events)
 
     print(f"Alerts generated: {len(alerts)}")
 
-    # 4. Correlate events
-    incidents = correlate_events(events)
+    # 4. Correlate events.
+    investigation_groups = correlate_events(events)
 
-    print(f"Investigation groups: {len(incidents)}")
+    print(
+        f"Investigation groups: {len(investigation_groups)}"
+    )
 
-    # 5. Generate investigation reports
+    # 5. Build incidents from correlated activity and alerts.
+    incidents = build_incidents(
+        events,
+        alerts,
+        investigation_groups
+    )
+
+    print(f"Security incidents created: {len(incidents)}")
+
+    # 6. Generate investigation reports.
     reports = []
 
     for index, incident in enumerate(incidents, start=1):
 
-        incident_alerts = [
-            alert for alert in alerts
-            if any(
-                event_id in incident["event_ids"]
-                for event_id in alert["event_ids"]
-            )
-        ]
-
         severity = calculate_severity(
-            incident_alerts,
+            incident["alerts"],
             incident["timeline"]
         )
 
         report = {
             "incident_id": f"INC-{index:04d}",
             "username": incident["username"],
-            "start_time": incident["start_time"].isoformat(),
-            "end_time": incident["end_time"].isoformat(),
+            "start_time": (
+                incident["start_time"].isoformat()
+                if incident["start_time"] else None
+            ),
+            "end_time": (
+                incident["end_time"].isoformat()
+                if incident["end_time"] else None
+            ),
             "severity": severity,
-            "alerts": incident_alerts,
+            "alerts": incident["alerts"],
             "timeline": [
                 {
                     **event,
@@ -101,11 +222,13 @@ def main():
         print(f"User: {report['username']}")
         print(f"Severity: {severity['severity']}")
         print(f"Score: {severity['score']}")
+        print(f"Alerts: {len(incident['alerts'])}")
+        print(f"Events: {len(incident['timeline'])}")
 
         for reason in severity["reasons"]:
             print(f"  - {reason}")
 
-    # 6. Export results
+    # 7. Export reports.
     export_json(
         reports,
         "data/output/investigation_report.json"
@@ -121,13 +244,13 @@ def main():
         "data/output/alerts.json"
     )
 
+    generate_html_report(
+        reports,
+        "data/output/investigation_report.html"
+    )
+
     print("\nReports generated successfully.")
     print("=" * 55)
-
-    generate_html_report(
-    reports,
-    "data/output/investigation_report.html"
-)
 
 
 if __name__ == "__main__":
