@@ -1,0 +1,55 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from tracehawk.evaluation.evaluator import evaluate, load_scenarios, score
+
+ROOT = Path(__file__).resolve().parent.parent
+DATASET = ROOT / "data" / "evaluation" / "scenarios.json"
+CONFIG = str(ROOT / "config.json")
+
+
+def test_score_computes_known_values():
+    pairs = [(True, True)] * 3 + [(False, True), (True, False), (False, False)]
+    result = score(pairs)
+
+    assert (result["tp"], result["fp"], result["fn"], result["tn"]) == (3, 1, 1, 1)
+    assert result["precision"] == 0.75
+    assert result["recall"] == 0.75
+    assert result["f1"] == 0.75
+    assert result["false_positive_rate"] == 0.5
+
+
+def test_score_leaves_undefined_metrics_empty():
+    result = score([(False, False)])
+
+    assert result["precision"] is None
+    assert result["recall"] is None
+    assert result["f1"] is None
+
+
+def test_dataset_contains_both_labels():
+    labels = {scenario["label"] for scenario in load_scenarios(DATASET)}
+
+    assert labels == {"malicious", "benign"}
+
+
+def test_dataset_rejects_unknown_rule(tmp_path):
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"scenarios": [{
+        "id": "X", "label": "benign", "expected_rules": ["TH-999"],
+    }]}), encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        load_scenarios(bad)
+
+
+def test_evaluation_is_reproducible_and_counts_every_scenario():
+    scenarios = load_scenarios(DATASET)
+    first = evaluate(scenarios, CONFIG)
+
+    assert first == evaluate(scenarios, CONFIG)
+    for result in first["rules"].values():
+        total = sum(result[key] for key in ("tp", "fp", "fn", "tn"))
+        assert total == len(scenarios)

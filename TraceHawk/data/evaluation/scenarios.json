@@ -1,0 +1,826 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "M01",
+      "label": "malicious",
+      "description": "Brute force, successful login, privilege escalation",
+      "expected_rules": [
+        "TH-001",
+        "TH-002",
+        "TH-003",
+        "TH-006"
+      ],
+      "min_severity": "HIGH",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:03:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        },
+        {
+          "timestamp": "2026-11-02T09:04:00Z",
+          "event": "privilege_escalation",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "M02",
+      "label": "malicious",
+      "description": "Brute force that never succeeds",
+      "expected_rules": [
+        "TH-001"
+      ],
+      "min_severity": "LOW",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:03:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "M03",
+      "label": "malicious",
+      "description": "Brute force that succeeds, no later activity seen",
+      "expected_rules": [
+        "TH-001",
+        "TH-002"
+      ],
+      "min_severity": "HIGH",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:03:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "M04",
+      "label": "malicious",
+      "description": "Two brute-force bursts two hours apart",
+      "expected_rules": [
+        "TH-001"
+      ],
+      "min_severity": "LOW",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T11:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T11:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T11:02:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "M05",
+      "label": "malicious",
+      "description": "Password spray that never succeeds",
+      "expected_rules": [
+        "TH-004"
+      ],
+      "min_severity": "MEDIUM",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "bob",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "carol",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "M06",
+      "label": "malicious",
+      "description": "Password spray followed by a successful login",
+      "expected_rules": [
+        "TH-004"
+      ],
+      "min_severity": "HIGH",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "bob",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "carol",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:03:00Z",
+          "event": "login_success",
+          "username": "carol",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "M07",
+      "label": "malicious",
+      "description": "Login from a new source, then privilege escalation",
+      "expected_rules": [
+        "TH-003",
+        "TH-005"
+      ],
+      "min_severity": "MEDIUM",
+      "authentication": [
+        {
+          "timestamp": "2026-10-31T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5",
+          "session_id": "s0"
+        },
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "privilege_escalation",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "M08",
+      "label": "malicious",
+      "description": "Slow brute force below the rate threshold, then success",
+      "expected_rules": [],
+      "min_severity": "MEDIUM",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:06:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:12:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:18:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:24:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:30:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "M09",
+      "label": "malicious",
+      "description": "Failures from five addresses against one account, then success",
+      "expected_rules": [],
+      "min_severity": "MEDIUM",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.1"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.2"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.3"
+        },
+        {
+          "timestamp": "2026-11-02T09:03:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.4"
+        },
+        {
+          "timestamp": "2026-11-02T09:04:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:05:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "198.51.100.5",
+          "session_id": "s1"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "M10",
+      "label": "malicious",
+      "description": "Slow password spray below the rate threshold",
+      "expected_rules": [],
+      "min_severity": "LOW",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:06:00Z",
+          "event": "login_failed",
+          "username": "bob",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:12:00Z",
+          "event": "login_failed",
+          "username": "carol",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:18:00Z",
+          "event": "login_failed",
+          "username": "dave",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "M11",
+      "label": "malicious",
+      "description": "Stolen password used first time, then sensitive file access",
+      "expected_rules": [
+        "TH-003"
+      ],
+      "min_severity": "MEDIUM",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        }
+      ],
+      "system": [
+        {
+          "time": "2026-11-02T09:02:00Z",
+          "action": "file_access",
+          "user": "alice",
+          "session": "s1",
+          "resource": "/restricted/keys"
+        }
+      ]
+    },
+    {
+      "id": "M12",
+      "label": "malicious",
+      "description": "Brute force and success logged with capitalised event names",
+      "expected_rules": [
+        "TH-001",
+        "TH-002"
+      ],
+      "min_severity": "HIGH",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "Login_Failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "Login_Failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "Login_Failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:03:00Z",
+          "event": "Login_Success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "B01",
+      "label": "benign",
+      "description": "Ordinary login and process start",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        }
+      ],
+      "system": [
+        {
+          "time": "2026-11-02T09:01:00Z",
+          "action": "normal_process_start",
+          "user": "alice",
+          "session": "s1"
+        }
+      ]
+    },
+    {
+      "id": "B02",
+      "label": "benign",
+      "description": "Two mistyped passwords, then success",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "B03",
+      "label": "benign",
+      "description": "Occasional failures spread over hours",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T10:30:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T12:20:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T15:40:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "B04",
+      "label": "benign",
+      "description": "Three users each mistype once from their own addresses",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.1"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "bob",
+          "source_ip": "192.0.2.2"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "carol",
+          "source_ip": "192.0.2.3"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "B05",
+      "label": "benign",
+      "description": "Three users behind one NAT address mistype, then succeed",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "bob",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "carol",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:03:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.50",
+          "session_id": "s0"
+        },
+        {
+          "timestamp": "2026-11-02T09:04:00Z",
+          "event": "login_success",
+          "username": "bob",
+          "source_ip": "192.0.2.50",
+          "session_id": "s1"
+        },
+        {
+          "timestamp": "2026-11-02T09:05:00Z",
+          "event": "login_success",
+          "username": "carol",
+          "source_ip": "192.0.2.50",
+          "session_id": "s2"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "B06",
+      "label": "benign",
+      "description": "User forgets a new password: three failures, then success",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:03:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5",
+          "session_id": "s1"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "B07",
+      "label": "benign",
+      "description": "Known user logs in from a new network",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-10-31T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5",
+          "session_id": "s0"
+        },
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "B08",
+      "label": "benign",
+      "description": "Routine file access by an administrator",
+      "expected_rules": [
+        "TH-003"
+      ],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_success",
+          "username": "admin",
+          "source_ip": "203.0.113.10",
+          "session_id": "s1"
+        }
+      ],
+      "system": [
+        {
+          "time": "2026-11-02T09:05:00Z",
+          "action": "file_access",
+          "user": "admin",
+          "session": "s1",
+          "resource": "/etc/app.conf"
+        }
+      ]
+    },
+    {
+      "id": "B09",
+      "label": "benign",
+      "description": "Two failures reported by two sources, one second apart",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "system": [
+        {
+          "time": "2026-11-02T09:00:01Z",
+          "action": "login_failed",
+          "user": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "time": "2026-11-02T09:01:01Z",
+          "action": "login_failed",
+          "user": "alice",
+          "source_ip": "203.0.113.10"
+        }
+      ]
+    },
+    {
+      "id": "B10",
+      "label": "benign",
+      "description": "Two failures reported by two sources with identical times",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "system": [
+        {
+          "time": "2026-11-02T09:00:00Z",
+          "action": "login_failed",
+          "user": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "time": "2026-11-02T09:01:00Z",
+          "action": "login_failed",
+          "user": "alice",
+          "source_ip": "203.0.113.10"
+        }
+      ]
+    },
+    {
+      "id": "B11",
+      "label": "benign",
+      "description": "Scheduled job reads its configuration",
+      "expected_rules": [
+        "TH-003"
+      ],
+      "authentication": [],
+      "system": [
+        {
+          "time": "2026-11-02T09:00:00Z",
+          "action": "file_access",
+          "user": "svc_backup",
+          "session": "s1",
+          "resource": "/etc/backup.conf"
+        }
+      ]
+    },
+    {
+      "id": "B12",
+      "label": "benign",
+      "description": "Several ordinary logins from one known address",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5",
+          "session_id": "s0"
+        },
+        {
+          "timestamp": "2026-11-02T10:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5",
+          "session_id": "s60"
+        },
+        {
+          "timestamp": "2026-11-02T11:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5",
+          "session_id": "s120"
+        }
+      ],
+      "system": []
+    }
+  ]
+}
