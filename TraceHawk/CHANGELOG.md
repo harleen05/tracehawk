@@ -1,5 +1,12 @@
 # Changelog
 
+## TraceHawk update — README for presentation
+
+- Reorganised the README: sample result, architecture diagram, code layout, design decisions, rule weights, Windows and Linux run steps, evaluation results and limits.
+- Documentation only; no code, data or test changes.
+
+Validation: 104 tests passed on Python 3.13.3 and 3.11 (Linux).
+
 ## TraceHawk update — Investigation workflow and report filtering
 
 - Added stable incident keys based on source record content.

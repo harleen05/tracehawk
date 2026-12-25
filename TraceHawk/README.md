@@ -1,169 +1,168 @@
 # TraceHawk
 
-**Security Event Correlation & Investigation Engine**
+**Security log correlation and investigation engine**
 
-TraceHawk is a Python-based defensive security investigation prototype. It ingests structured logs from multiple sources, normalises them into a common event schema, identifies suspicious patterns, correlates related activity, reconciles likely duplicate observations, and produces explainable investigation reports.
+TraceHawk reads authentication and system logs, detects suspicious patterns, groups related activity into incidents, and produces reports that show why each incident was raised and which source records support it.
 
-## Problem Statement
+It is an educational, defensive prototype: Python standard library for the core, pytest for tests, synthetic data throughout. It supports human investigation and does not prove that an account or system is compromised.
 
-Security monitoring environments generate events from different systems and applications. Investigating those events individually can make it difficult to understand relationships between activities, distinguish duplicate observations from separate actions, and prioritise suspicious behaviour.
+## Sample result
 
-TraceHawk addresses this workflow through multi-source ingestion, event normalisation, provenance tracking, conservative cross-source reconciliation, rule-based detection, graph-based correlation, severity assessment, and structured reporting.
+The included sample logs produce:
 
-## Key Features
+| Stage | Result |
+|---|---|
+| Source records | 9 |
+| Canonical events after duplicate reconciliation | 8 (1 duplicate candidate) |
+| Alerts | 5 (TH-001, TH-002, TH-003 twice, TH-006) |
+| Incidents | 1: `alice`, HIGH, score 55 |
 
-- Multi-source JSON log ingestion with input validation
-- Common event schema and timezone-aware UTC timestamp normalisation
-- Source-local event and source-record identifiers
-- Preservation of original source records for auditability
-- Conservative cross-source duplicate candidate reconciliation
-- Brute-force authentication detection (TH-001)
-- Successful authentication after repeated failures (TH-002)
-- Sensitive and privileged activity monitoring (TH-003)
-- Possible password spraying detection (TH-004)
-- Unusual successful login source detection against observed history (TH-005)
-- Privileged activity following suspicious authentication (TH-006)
-- Graph-based event correlation
-- Alert-to-incident association and duplicate-alert suppression
-- Explainable severity scoring with overlapping evidence controls
-- Separate evidence-quality indicator that does not increase merely because overlapping rules fire
-- JSON, CSV, and HTML investigation reports with source provenance
-- Automated tests for ingestion, normalisation, detection, correlation, reconciliation, severity, reporting, and the sample pipeline
+The incident is three failed logins, a successful login, then privileged activity. The score comes from TH-006 alone, because the other alerts describe events TH-006 already covers.
 
 ## Architecture
 
-```text
-Raw JSON Logs
-    |
-    v
-Ingestion and Validation
-    |
-    v
-Normalisation + Source Provenance
-    |
-    v
-Cross-source Duplicate Reconciliation
-    |                         \
-    |                          +--> Full source-level audit output
-    v
-Canonical Events
-    |
-    +--> Detection Rules
-    |
-    +--> Event Correlation
-              |
-              v
-       Incident Construction
-              |
-              v
-       Severity + Evidence Quality
-              |
-              v
-       JSON / CSV / HTML Reports
+```mermaid
+flowchart TD
+    A["Raw JSON logs"] --> B["Ingestion and validation"]
+    B -- invalid records --> R["rejected_records.json"]
+    B --> C["Normalisation with source provenance"]
+    C --> D["Cross-source duplicate reconciliation"]
+    D -- all source records --> X["CSV and JSON audit exports"]
+    D -- canonical events --> E["Detection rules"]
+    D -- canonical events --> F["Event correlation"]
+    E -- alerts --> G["Incident construction"]
+    F -- groups and link reasons --> G
+    G --> H["Severity and evidence quality"]
+    H --> I["Summary, incident key, analyst status"]
+    I --> J["JSON and HTML investigation reports"]
 ```
 
-Each alert belongs to exactly one incident, and all of its evidence appears in that incident's timeline. Alerts are combined when they share activity evidence or touch the same correlation group, so one incident can cover several accounts. TH-001 and TH-004 raise one alert per burst of activity.
-
-Detection and correlation operate on canonical events. The full annotated source-event collection is retained in the normalised event exports, including records marked as duplicate observations.
-
-## Detection Rules
-
-| Rule | Purpose |
+| Path | Responsibility |
 |---|---|
-| TH-001 | Repeated failed logins against one account from one source IP |
-| TH-002 | Successful login after repeated failures for the same account and source IP |
-| TH-003 | Sensitive or privileged activity as an investigation signal |
-| TH-004 | Failed authentication against multiple accounts from one source IP |
-| TH-005 | Successful login from a source IP not previously observed for that user in the available successful-login history |
-| TH-006 | Privileged activity following suspicious authentication in a matching user/session or fallback IP context |
-| TH-007 | Successful login from an IP address that is password spraying, unless most accounts seen from it succeed |
+| `main.py` | Runs the pipeline |
+| `case.py` | Lists incidents and records analyst status |
+| `evaluate.py` | Scores the pipeline against labelled scenarios |
+| `config.py`, `config.json` | Validated settings |
+| `tracehawk/ingestion`, `normalization` | Loading, common schema, reconciliation |
+| `tracehawk/detection`, `correlation` | Rules and event grouping |
+| `tracehawk/investigation` | Incidents, severity, summaries, cases |
+| `tracehawk/reporting`, `evaluation` | Exports, HTML report, metrics |
+| `data/raw`, `data/evaluation` | Sample logs, labelled scenarios, results |
 
-Event names are matched case-insensitively. For failure thresholds, matching records from different sources within `duplicate_count_tolerance_seconds` count as one attempt; all records stay in the evidence.
+### Design decisions
 
-TH-007 does not alert when more than `spray_max_success_ratio` of the accounts succeed. This reduces shared-gateway false alarms, but an attacker who also logs in to enough accounts they control could use it to evade the rule.
+- **Provenance first.** Original records are kept and referenced by alerts. Duplicates are annotated, never deleted.
+- **Conservative reconciliation.** Only records from different sources can match. They must agree on timestamp, event type, username and metadata, and share a session ID or source IP, with no conflict in either. A match is still a heuristic.
+- **Explainable correlation.** Events are linked only for the same username: by shared session (up to `session_window_minutes`, even if the IP changes) or shared IP (up to `time_window_minutes`, never joining two sessions, with sessionless chains capped at `max_ip_chain_minutes`). Reports list the links that formed each group.
+- **One home per alert.** Each alert belongs to exactly one incident, and all its evidence appears in that incident's timeline. One incident can cover several accounts.
+- **No double counting.** A rule is not scored when a broader rule already covers all of its evidence.
 
-These rules are heuristic signals. They do not independently prove malicious intent or account compromise.
+## Detection rules
 
-## Duplicate Reconciliation
+| Rule | Detects | Score weight |
+|---|---|---|
+| TH-001 | Repeated failed logins against one account from one IP | 15 |
+| TH-002 | Successful login after repeated failures (same account and IP) | 50 |
+| TH-003 | Sensitive or privileged activity, as context | 10 |
+| TH-004 | Failures against several accounts from one IP (password spraying) | 25 |
+| TH-005 | Successful login from an IP not seen before for that user | 10 |
+| TH-006 | Privileged activity after suspicious authentication | 55 |
+| TH-007 | Successful login from an IP that is spraying | 55 |
 
-Reconciliation is conservative and only considers records from different sources. Candidate records must agree on timestamp, event type, username, and metadata, and must share a session ID or source IP. Conflicting session IDs or IP addresses prevent a match.
+Severity adds the weights of the rules in an incident (each once, capped at 100): LOW below 25, MEDIUM from 25, HIGH from 50, CRITICAL from 75. It is a priority score, **not a probability of compromise**.
 
-The original records are retained with their source references. A canonical representative is used for detection and correlation to reduce duplicate alerting and timeline inflation. A match is a heuristic, not proof that two log records describe the same real-world action.
+Event names are matched case-insensitively. For failure thresholds, matching records from different sources within `duplicate_count_tolerance_seconds` count as one attempt. TH-007 stays quiet when more than `spray_max_success_ratio` of the accounts succeed, to reduce shared-gateway false alarms; an attacker who also logs in to enough accounts they control could use this to evade it.
 
-## Technology Stack
+## Running it
 
-- Python 3.11+
-- JSON and CSV
-- Pytest
-- Git
+Requires Python 3.11 or later. Run these from the `TraceHawk` folder.
 
-## Running the Project
+Windows (PowerShell):
 
-From the `TraceHawk` project directory:
-
-```bash
-python -m pip install -r requirements.txt
-python -m pytest -v
-python main.py
+```powershell
+py -3.13 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pytest
+.venv\Scripts\python.exe main.py
+.venv\Scripts\python.exe evaluate.py
 ```
 
-Generated files are written to the directory configured by `reporting.output_directory` in `config.json` (default: `data/output`). Outputs include:
-
-- `normalised_events.csv` — all source records with provenance and reconciliation annotations
-- `normalised_events.json` — full normalised source records, including preserved raw records
-- `alerts.json` — detection alerts and supporting evidence
-- `investigation_report.json` — structured incident reports
-- `investigation_report.html` — readable investigation report with alert evidence and source provenance
-
-## Input Errors and Logs
-
-- Invalid records are skipped and listed with reasons in `rejected_records.json`; the console and HTML report show when this happens. A missing file or unreadable JSON stops the run.
-- Unknown or invalid settings in `config.json` stop the run with a message.
-- In the CSV export, text starting like a spreadsheet formula is prefixed with `'`. JSON exports keep original values.
-- Each run writes `tracehawk.log` to the output directory, replacing the previous one. A configuration error is shown on the console only. After a failed run, reports from the earlier run remain in the output directory.
-
-## Investigating Incidents
-
-Each incident has a key (`IK-...`) derived from the content of its source records, a summary, affected accounts, addresses and sessions, and suggested next checks. The HTML report can be searched and filtered by severity and status.
+Linux or macOS:
 
 ```bash
-python case.py list
-python case.py set IK-<key> INVESTIGATING --note "Contacting the owner"
-python main.py
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pytest
+.venv/bin/python main.py
+.venv/bin/python evaluate.py
 ```
 
-Statuses are `NEW`, `INVESTIGATING`, `CONTAINED` and `RESOLVED`. Only `case.py` changes them, and the last two need a note. They record what an analyst says was done; TraceHawk performs no containment. History is saved in `data/case_status.json` (not committed to Git; back it up if it matters). If an incident's evidence changes, its key changes and it is flagged for review without inheriting the old status.
+`main.py` reads `data/raw/auth_logs.json` and `data/raw/system_logs.json`, and writes to `data/output` (set by `reporting.output_directory`):
+
+| File | Contents |
+|---|---|
+| `investigation_report.html` | Readable report with search, severity and status filters |
+| `investigation_report.json` | Structured incident reports |
+| `alerts.json` | Alerts and supporting evidence |
+| `normalised_events.csv`, `.json` | All source records with provenance; JSON includes raw records |
+| `rejected_records.json` | Invalid records and why they were skipped |
+| `tracehawk.log` | Log of the latest run |
+
+A missing file, unreadable JSON, or unknown or invalid setting stops the run. Reports from an earlier run remain after a failure. In the CSV, text that could run as a spreadsheet formula is prefixed with `'`.
+
+### Investigating incidents
+
+Each incident has a key (`IK-...`) derived from its source records, a summary, affected accounts, addresses and sessions, and suggested next checks. After running `main.py`, with the virtual environment's Python:
+
+```powershell
+.venv\Scripts\python.exe case.py list
+.venv\Scripts\python.exe case.py set IK-<key> INVESTIGATING --note "Contacting the owner"
+.venv\Scripts\python.exe main.py
+```
+
+Statuses are `NEW`, `INVESTIGATING`, `CONTAINED` and `RESOLVED`; the last two need a note. They record what an analyst says was done, as TraceHawk performs no containment. History is saved in `data/case_status.json`, which Git ignores. If an incident's evidence changes, its key changes and it is flagged for review without inheriting the old status.
 
 ## Evaluation
 
-```bash
-python evaluate.py
-```
+`python evaluate.py` runs 24 labelled synthetic scenarios (12 malicious, 12 benign), each in isolation.
 
-Scores the pipeline against labelled synthetic scenarios and writes `data/output/evaluation_report.json`. See `data/evaluation/BASELINE.md` for methodology and limits. These results do not measure real-world accuracy.
+| Was the malicious scenario raised? | Precision | Recall | F1 | False-positive rate |
+|---|---|---|---|---|
+| Any incident | 0.64 (9 of 14) | 0.75 (9 of 12) | 0.69 | 0.42 (5 of 12) |
+| MEDIUM or higher | 0.71 (5 of 7) | 0.42 (5 of 12) | 0.53 | 0.17 (2 of 12) |
+
+Correlation grouping, on 11 separate scenarios scored per pair of events: precision 1.00, recall 0.75, F1 0.86.
+
+### What goes wrong
+
+| Problem | Scenarios |
+|---|---|
+| Missed: slow or distributed password guessing | M08, M09, M10 |
+| Raised, but ranked too low: new source then privilege use; stolen password then sensitive file access | M07, M11 |
+| Benign activity raises an incident: shared NAT address, forgotten password (rated HIGH), new network, routine admin or scheduled-job file access | B05, B06, B07, B08, B11 |
+| Slow activity split by the 30-minute correlation cap | G07 |
+
+### How far to trust these numbers
+
+- The data is synthetic and was written knowing the rules. These are regression figures, not estimates of real-world accuracy.
+- Tuning was designed against the same scenarios, so the improvement over the baseline does not show how detection would do on unseen data.
+- The set is small: one scenario moves a rate by several points.
+- Detection latency and performance at volume are not measured.
+
+Per-rule figures are printed by `evaluate.py`. See [`BASELINE.md`](data/evaluation/BASELINE.md) for methodology and [`RESULTS.md`](data/evaluation/RESULTS.md) for before and after tuning.
 
 ## Configuration
 
-`config.json` controls failed-login thresholds, password-spraying account thresholds, post-authentication activity windows, correlation windows, and the report output directory.
+`config.json` sets failed-login and spraying thresholds, post-authentication and correlation windows, and the output folder. Omitted settings use defaults.
 
-## Severity and Evidence Quality
+## Limitations
 
-Severity is a rule-weighted prioritisation score, not a calibrated probability of compromise. The score caps at 100. A rule is not scored when its complete event evidence is already represented by a broader rule (TH-002, TH-006 or TH-007). A successful login after repeated failures scores HIGH, which also applies to a legitimate user who forgot a password.
-
-Evidence quality measures reference coverage, provenance diversity, temporal evidence, and available session/network context. It is not a probability or statistical confidence estimate.
-
-## Security Trade-offs and Limitations
-
-- Current ingestion supports structured JSON logs only.
-- Detection rules and severity weights are heuristic and require tuning against labelled datasets.
-- An unfamiliar source IP is only identified relative to successful-login history present in the input; this is not a complete user baseline.
-- Duplicate reconciliation is heuristic. It may miss duplicates or identify false duplicate candidates when independent events share the same attributes.
-- Events are linked only for the same username: by shared session (up to `session_window_minutes`, even if the IP changes) or by shared IP (up to `time_window_minutes`, never joining two sessions, with sessionless chains capped at `max_ip_chain_minutes`). Slow activity longer than that cap is split across groups. Reports list the links that formed each group.
-- Correlation uses user, source IP, session, and timestamp relationships. These identifiers are useful context but are not independently sufficient to establish malicious intent.
-- The prototype does not perform automated containment or remediation.
-- Synthetic evaluation does not establish production detection effectiveness.
-- Correlation and reconciliation require further optimisation for high-volume environments.
-
-## Scope and Safety
-
-TraceHawk is an educational defensive security project. Its sample events are synthetic, and its detections are intended to support human investigation rather than automatically establish that an account or system has been compromised.
+- Input is structured JSON from two fixed files.
+- Rules and weights are hand-chosen heuristics.
+- Slow and distributed guessing below the rate thresholds is not detected.
+- There are no process-execution rules, dashboard charts or correlation graph view.
+- "Unseen IP" means unseen in the successful logins present in the input, not a full user baseline.
+- Evidence quality measures reference coverage, source diversity, timing and available identifiers. Coverage is nearly always 100%, so it currently does little to tell incidents apart. It is not a confidence estimate.
+- Reconciliation may miss duplicates, or match independent events that look alike.
+- Correlation and reconciliation would need optimisation for high-volume use.
+- No automated containment or remediation.
