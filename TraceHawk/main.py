@@ -1,3 +1,6 @@
+import logging
+import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 from tracehawk.ingestion.loader import load_logs
@@ -11,30 +14,79 @@ from tracehawk.reporting.exporter import export_json, export_csv
 from tracehawk.reporting.html_report import generate_html_report
 from config import load_config
 
+BASE_DIR = Path(__file__).resolve().parent
+logger = logging.getLogger("tracehawk")
 
-def main():
+
+@contextmanager
+def run_log(path):
+    """Write this run's log messages to a file, then release the file."""
+    handler = logging.FileHandler(path, mode="w", encoding="utf-8")
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s %(message)s")
+    )
+    previous_level = logger.level
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    try:
+        yield
+    except Exception:
+        logger.exception("Run failed")
+        raise
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(previous_level)
+        handler.close()
+
+
+def main(base_dir=BASE_DIR):
+    """Run the pipeline. Relative paths are resolved against base_dir."""
+    base_dir = Path(base_dir)
+    config_path = base_dir / "config.json"
+    config = load_config(config_path)
+    output_dir = base_dir / config.get("reporting", {}).get(
+        "output_directory", "data/output"
+    )
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    with run_log(output_dir / "tracehawk.log"):
+        _run_pipeline(base_dir, config, config_path, output_dir)
+
+
+def _run_pipeline(base_dir, config, config_path, output_dir):
     print("=" * 55)
     print("             TRACEHAWK SECURITY ENGINE")
     print("=" * 55)
 
-    config = load_config()
-    output_dir = Path(
-        config.get("reporting", {}).get("output_directory", "data/output")
-    )
-    output_dir.mkdir(parents=True, exist_ok=True)
+    logger.info("Run started with configuration %s", config)
 
     # 1. Load source logs.
-    auth_logs = load_logs("data/raw/auth_logs.json")
-    system_logs = load_logs("data/raw/system_logs.json")
+    raw_dir = base_dir / "data" / "raw"
+    auth_logs = load_logs(
+        raw_dir / "auth_logs.json", allow_invalid_records=True
+    )
+    system_logs = load_logs(
+        raw_dir / "system_logs.json", allow_invalid_records=True
+    )
 
     print(f"\nLoaded authentication logs: {len(auth_logs)}")
     print(f"Loaded system logs: {len(system_logs)}")
 
     # 2. Normalise and preserve every source record.
+    rejected = []
     source_events = (
-        normalize_events(auth_logs, "authentication")
-        + normalize_events(system_logs, "system")
+        normalize_events(auth_logs, "authentication", rejected)
+        + normalize_events(system_logs, "system", rejected)
     )
+    for item in rejected:
+        logger.warning(
+            "Rejected %s: %r", item["source_record_id"], item["reason"]
+        )
+    if rejected:
+        print(
+            f"Rejected invalid records: {len(rejected)} "
+            "(see rejected_records.json)"
+        )
     source_events.sort(key=lambda event: event["timestamp"])
 
     # 3. Reconcile likely cross-source duplicates.
@@ -48,7 +100,7 @@ def main():
     print(f"Duplicate records identified: {duplicate_count}")
 
     # 4. Detection and correlation operate on canonical events only.
-    alerts = run_detection(canonical_events)
+    alerts = run_detection(canonical_events, config_path=config_path)
     print(f"Alerts generated: {len(alerts)}")
 
     investigation_groups = correlate_events(
@@ -128,6 +180,12 @@ def main():
     generate_html_report(
         reports,
         str(output_dir / "investigation_report.html"),
+        rejected_count=len(rejected),
+    )
+    export_json(rejected, str(output_dir / "rejected_records.json"))
+    logger.info(
+        "Run finished: %d source records, %d rejected, %d alerts, %d incidents",
+        len(annotated_events), len(rejected), len(alerts), len(reports),
     )
 
     print("\nReports generated successfully.")
@@ -135,4 +193,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        sys.exit(1)

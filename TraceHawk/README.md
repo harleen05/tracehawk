@@ -115,6 +115,13 @@ Generated files are written to the directory configured by `reporting.output_dir
 - `investigation_report.json` — structured incident reports
 - `investigation_report.html` — readable investigation report with alert evidence and source provenance
 
+## Input Errors and Logs
+
+- Invalid records are skipped and listed with reasons in `rejected_records.json`; the console and HTML report show when this happens. A missing file or unreadable JSON stops the run.
+- Unknown or invalid settings in `config.json` stop the run with a message.
+- In the CSV export, text starting like a spreadsheet formula is prefixed with `'`. JSON exports keep original values.
+- Each run writes `tracehawk.log` to the output directory, replacing the previous one. A configuration error is shown on the console only. After a failed run, reports from the earlier run remain in the output directory.
+
 ## Evaluation
 
 ```bash

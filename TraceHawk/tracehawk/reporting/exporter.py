@@ -12,6 +12,16 @@ def serialize_event(event):
     return result
 
 
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+
+def neutralize_formula(value):
+    """Stop spreadsheet programs treating a text cell as a formula."""
+    if isinstance(value, str) and value.startswith(FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
 def export_json(data, output_path):
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -58,4 +68,6 @@ def export_csv(events, output_path):
                 "source_records",
             ):
                 row[field] = json.dumps(row.get(field, []), default=str)
-            writer.writerow(row)
+            writer.writerow({
+                key: neutralize_formula(value) for key, value in row.items()
+            })

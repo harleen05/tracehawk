@@ -636,7 +636,7 @@ def load_detection_config(config_path="config.json"):
     """Load detection settings, with safe defaults."""
 
     try:
-        with open(config_path, "r", encoding="utf-8") as file:
+        with open(config_path, "r", encoding="utf-8-sig") as file:
             config = json.load(file)
 
         return config.get("detection", {})

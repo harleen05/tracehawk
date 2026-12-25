@@ -21,7 +21,7 @@ def _source_names(event):
     return ", ".join(sorted(set(sources))) or "N/A"
 
 
-def generate_html_report(reports, output_path):
+def generate_html_report(reports, output_path, rejected_count=0):
     """Generate an HTML investigation report with alert evidence and provenance."""
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -91,6 +91,13 @@ def generate_html_report(reports, output_path):
         </header>
         """,
     ]
+
+    if rejected_count:
+        html.append(
+            '<div class="incident"><p class="severity high">'
+            f"{safe(rejected_count)} invalid log record(s) were excluded from "
+            "this analysis. See rejected_records.json.</p></div>"
+        )
 
     if not reports:
         html.append(

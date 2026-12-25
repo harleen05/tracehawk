@@ -1,5 +1,16 @@
 # Changelog
 
+## TraceHawk update — Robustness
+
+- Invalid log records are set aside in `rejected_records.json` instead of stopping the run.
+- `config.json` is validated; unknown settings and unusable values are errors.
+- CSV text that could run as a spreadsheet formula is prefixed with an apostrophe.
+- `main.py` works from any folder.
+- Each run writes `tracehawk.log`.
+- Input files with a UTF-8 byte order mark are accepted.
+
+Validation: 95 tests passed on Python 3.13 (Linux); the sample result and evaluation scores are unchanged.
+
 ## TraceHawk update — Explainable correlation
 
 - IP links no longer join different sessions, and sessionless events chain for at most `max_ip_chain_minutes` (30).
