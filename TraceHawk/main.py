@@ -5,101 +5,11 @@ from tracehawk.normalization.normalizer import normalize_events
 from tracehawk.normalization.reconciler import reconcile_duplicate_events
 from tracehawk.detection.rules import run_detection
 from tracehawk.correlation.engine import correlate_events
+from tracehawk.investigation.incidents import build_incidents
 from tracehawk.investigation.severity import calculate_severity
 from tracehawk.reporting.exporter import export_json, export_csv
 from tracehawk.reporting.html_report import generate_html_report
 from config import load_config
-
-
-def deduplicate_alerts(alerts):
-    """Remove duplicate alerts using their rule and associated event IDs."""
-    unique_alerts = {}
-
-    for alert in alerts:
-        key = (
-            alert.get("rule_id"),
-            tuple(sorted(alert.get("event_ids", []))),
-        )
-        unique_alerts[key] = alert
-
-    return list(unique_alerts.values())
-
-
-def build_incidents(events, alerts, investigation_groups):
-    """Create incidents only for groups containing alerts.
-
-    Alerts not associated with a correlated group are retained as
-    standalone incidents so that detections are never silently dropped.
-    """
-    event_map = {
-        event["event_id"]: event
-        for event in events
-    }
-    alerts = deduplicate_alerts(alerts)
-
-    assigned_alerts = set()
-    incidents = []
-
-    for group in investigation_groups:
-        group_event_ids = set(group["event_ids"])
-
-        matching_alerts = [
-            (index, alert)
-            for index, alert in enumerate(alerts)
-            if group_event_ids.intersection(alert.get("event_ids", []))
-        ]
-
-        if not matching_alerts:
-            continue
-
-        group_alerts = [alert for _, alert in matching_alerts]
-        assigned_alerts.update(index for index, _ in matching_alerts)
-        timeline = sorted(
-            group["timeline"],
-            key=lambda event: event["timestamp"],
-        )
-
-        incidents.append({
-            "username": group["username"],
-            "event_ids": sorted(group_event_ids),
-            "timeline": timeline,
-            "start_time": timeline[0]["timestamp"],
-            "end_time": timeline[-1]["timestamp"],
-            "alerts": group_alerts,
-        })
-
-    # Preserve alerts that do not intersect a correlated group.
-    for index, alert in enumerate(alerts):
-        if index in assigned_alerts:
-            continue
-
-        alert_events = [
-            event_map[event_id]
-            for event_id in alert.get("event_ids", [])
-            if event_id in event_map
-        ]
-        alert_events.sort(key=lambda event: event["timestamp"])
-
-        incidents.append({
-            "username": (
-                alert_events[0].get("username", "unknown")
-                if alert_events else alert.get("username", "unknown")
-            ),
-            "event_ids": [event["event_id"] for event in alert_events],
-            "timeline": alert_events,
-            "start_time": alert_events[0]["timestamp"] if alert_events else None,
-            "end_time": alert_events[-1]["timestamp"] if alert_events else None,
-            "alerts": [alert],
-        })
-
-    incidents.sort(
-        key=lambda incident: (
-            incident["start_time"] is None,
-            incident["start_time"],
-            incident["username"],
-        )
-    )
-    return incidents
 
 
 def main():
@@ -168,6 +78,8 @@ def main():
         report = {
             "incident_id": f"INC-{index:04d}",
             "username": incident["username"],
+            "affected_users": incident["affected_users"],
+            "context_event_ids": incident["context_event_ids"],
             "start_time": (
                 incident["start_time"].isoformat()
                 if incident["start_time"] else None

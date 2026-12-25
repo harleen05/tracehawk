@@ -109,6 +109,18 @@ def generate_html_report(reports, output_path):
         html.append('<section class="incident">')
         html.append(f"<h2>{safe(report.get('incident_id'))}</h2>")
         html.append(f"<p><strong>User:</strong> {safe(report.get('username'))}</p>")
+        affected_users = report.get("affected_users") or []
+        if len(affected_users) > 1:
+            html.append(
+                "<p><strong>Affected accounts:</strong> "
+                f"{safe(', '.join(affected_users))}</p>"
+            )
+        context_ids = report.get("context_event_ids") or []
+        if context_ids:
+            html.append(
+                "<p><strong>Historical context events (not counted in start/end):</strong> "
+                f"{safe(', '.join(context_ids))}</p>"
+            )
         html.append(
             f'<p class="severity {safe(severity.lower())}">'
             f"Severity: {safe(severity)}</p>"

@@ -70,6 +70,41 @@ def make_alert(
     }
 
 
+def find_bursts(records, window, qualifies):
+    """Yield each separate burst of time-ordered records that qualifies.
+
+    A burst starts when the records within ``window`` of a starting record
+    satisfy ``qualifies``. It then continues while each following record is
+    no more than ``window`` after the previous one, so sustained activity
+    raises one alert and a later, separate burst raises another.
+    """
+    start = 0
+
+    while start < len(records):
+        end = start
+
+        while (
+            end + 1 < len(records)
+            and records[end + 1]["timestamp"] - records[start]["timestamp"]
+            <= window
+        ):
+            end += 1
+
+        if not qualifies(records[start:end + 1]):
+            start += 1
+            continue
+
+        while (
+            end + 1 < len(records)
+            and records[end + 1]["timestamp"] - records[end]["timestamp"]
+            <= window
+        ):
+            end += 1
+
+        yield records[start:end + 1]
+        start = end + 1
+
+
 # ---------------------------------------------------------
 # TH-001: BRUTE FORCE DETECTION
 # ---------------------------------------------------------
@@ -102,34 +137,27 @@ def detect_brute_force(events, threshold=3, window_minutes=5):
 
         records.sort(key=lambda event: event["timestamp"])
 
-        for start in range(len(records)):
+        for burst in find_bursts(
+            records,
+            timedelta(minutes=window_minutes),
+            lambda window: len(window) >= threshold,
+        ):
 
-            window = [
-                event for event in records[start:]
-                if (
-                    event["timestamp"] - records[start]["timestamp"]
-                    <= timedelta(minutes=window_minutes)
+            alerts.append(
+                make_alert(
+                    rule_id="TH-001",
+                    rule_name="Repeated authentication failures",
+                    username=username,
+                    source_ip=ip,
+                    evidence_events=burst,
+                    reason=(
+                        f"{len(burst)} failed login attempts in one burst "
+                        f"(threshold: {threshold} within "
+                        f"{window_minutes} minutes)."
+                    ),
+                    severity_recommendation="MEDIUM",
                 )
-            ]
-
-            if len(window) >= threshold:
-
-                alerts.append(
-                    make_alert(
-                        rule_id="TH-001",
-                        rule_name="Repeated authentication failures",
-                        username=username,
-                        source_ip=ip,
-                        evidence_events=window,
-                        reason=(
-                            f"{len(window)} failed login attempts "
-                            f"within {window_minutes} minutes."
-                        ),
-                        severity_recommendation="MEDIUM",
-                    )
-                )
-
-                break
+            )
 
     return alerts
 
@@ -263,41 +291,33 @@ def detect_password_spraying(
 
         records.sort(key=lambda event: event["timestamp"])
 
-        for start in range(len(records)):
+        for burst in find_bursts(
+            records,
+            timedelta(minutes=window_minutes),
+            lambda window: (
+                len({event["username"] for event in window}) >= min_accounts
+            ),
+        ):
 
-            window = [
-                event for event in records[start:]
-                if (
-                    event["timestamp"] - records[start]["timestamp"]
-                    <= timedelta(minutes=window_minutes)
+            usernames = sorted({event["username"] for event in burst})
+
+            alerts.append(
+                make_alert(
+                    rule_id="TH-004",
+                    rule_name="Possible password spraying",
+                    username="multiple",
+                    source_ip=ip,
+                    evidence_events=burst,
+                    reason=(
+                        f"Failed authentication attempts against "
+                        f"{len(usernames)} different accounts from one IP "
+                        f"in one burst (threshold: {min_accounts} within "
+                        f"{window_minutes} minutes). "
+                        f"Accounts: {', '.join(usernames)}."
+                    ),
+                    severity_recommendation="HIGH",
                 )
-            ]
-
-            usernames = sorted({
-                event["username"]
-                for event in window
-            })
-
-            if len(usernames) >= min_accounts:
-
-                alerts.append(
-                    make_alert(
-                        rule_id="TH-004",
-                        rule_name="Possible password spraying",
-                        username="multiple",
-                        source_ip=ip,
-                        evidence_events=window,
-                        reason=(
-                            f"Failed authentication attempts against "
-                            f"{len(usernames)} different accounts "
-                            f"from one IP within {window_minutes} minutes. "
-                            f"Accounts: {', '.join(usernames)}."
-                        ),
-                        severity_recommendation="HIGH",
-                    )
-                )
-
-                break
+            )
 
     return alerts
 

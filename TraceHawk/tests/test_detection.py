@@ -257,3 +257,49 @@ def test_privileged_activity_without_suspicious_authentication():
     )
 
     assert alerts == []
+
+# ---------------------------------------------------------
+# SEPARATE AND SUSTAINED BURSTS
+# ---------------------------------------------------------
+
+def failures_at(minutes, usernames=None):
+    usernames = usernames or ["alice"] * len(minutes)
+    return [
+        make_event(
+            f"EVT{number}",
+            make_start() + timedelta(minutes=minute),
+            username=username,
+        )
+        for number, (minute, username) in enumerate(zip(minutes, usernames))
+    ]
+
+
+def test_brute_force_reports_each_separate_burst():
+    alerts = detect_brute_force(failures_at([0, 1, 2, 120, 121, 122]))
+
+    assert [alert["count"] for alert in alerts] == [3, 3]
+
+
+def test_brute_force_sustained_activity_is_one_alert():
+    alerts = detect_brute_force(failures_at([0, 2, 4, 6, 8, 10]))
+
+    assert [alert["count"] for alert in alerts] == [6]
+
+
+def test_brute_force_slow_failures_do_not_alert():
+    assert detect_brute_force(failures_at([0, 6, 12, 18])) == []
+
+
+def test_password_spraying_reports_each_separate_burst():
+    users = ["alice", "bob", "carol"] * 2
+    alerts = detect_password_spraying(
+        failures_at([0, 1, 2, 120, 121, 122], users)
+    )
+
+    assert [alert["count"] for alert in alerts] == [3, 3]
+
+
+def test_password_spraying_slow_attempts_do_not_alert():
+    events = failures_at([0, 6, 12], ["alice", "bob", "carol"])
+
+    assert detect_password_spraying(events) == []

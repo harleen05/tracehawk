@@ -62,6 +62,8 @@ Canonical Events
        JSON / CSV / HTML Reports
 ```
 
+Each alert belongs to exactly one incident, and all of its evidence appears in that incident's timeline. Alerts are combined when they share activity evidence or touch the same correlation group, so one incident can cover several accounts. TH-001 and TH-004 raise one alert per burst of activity.
+
 Detection and correlation operate on canonical events. The full annotated source-event collection is retained in the normalised event exports, including records marked as duplicate observations.
 
 ## Detection Rules
