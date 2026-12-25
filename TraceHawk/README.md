@@ -2,71 +2,133 @@
 
 **Security Event Correlation & Investigation Engine**
 
-TraceHawk is a Python-based security investigation tool designed to analyse security events from multiple log sources, identify suspicious activity patterns, correlate related events, and generate explainable investigation reports.
+TraceHawk is a Python-based defensive security investigation prototype. It ingests structured logs from multiple sources, normalises them into a common event schema, identifies suspicious patterns, correlates related activity, reconciles likely duplicate observations, and produces explainable investigation reports.
 
 ## Problem Statement
 
-Security monitoring environments generate events from different systems and applications. Investigating these events individually can make it difficult to understand relationships between activities and prioritise suspicious behaviour.
+Security monitoring environments generate events from different systems and applications. Investigating those events individually can make it difficult to understand relationships between activities, distinguish duplicate observations from separate actions, and prioritise suspicious behaviour.
 
-TraceHawk addresses this problem through event normalisation, rule-based detection, event correlation and structured incident reporting.
+TraceHawk addresses this workflow through multi-source ingestion, event normalisation, provenance tracking, conservative cross-source reconciliation, rule-based detection, graph-based correlation, severity assessment, and structured reporting.
 
 ## Key Features
 
-- Multi-source JSON log ingestion
-- Common event schema and timestamp normalisation
-- Repeated authentication failure detection
-- Successful authentication after repeated failures detection
-- Sensitive and privileged activity monitoring
+- Multi-source JSON log ingestion with input validation
+- Common event schema and timezone-aware UTC timestamp normalisation
+- Source-local event and source-record identifiers
+- Preservation of original source records for auditability
+- Conservative cross-source duplicate candidate reconciliation
+- Brute-force authentication detection (TH-001)
+- Successful authentication after repeated failures (TH-002)
+- Sensitive and privileged activity monitoring (TH-003)
+- Possible password spraying detection (TH-004)
+- Unusual successful login source detection against observed history (TH-005)
+- Privileged activity following suspicious authentication (TH-006)
 - Graph-based event correlation
-- Explainable severity scoring
-- JSON, CSV and HTML reporting
-- Automated unit tests
+- Alert-to-incident association and duplicate-alert suppression
+- Explainable severity scoring with overlapping evidence controls
+- Separate evidence-quality indicator that does not increase merely because overlapping rules fire
+- JSON, CSV, and HTML investigation reports with source provenance
+- Automated tests for ingestion, normalisation, detection, correlation, reconciliation, severity, reporting, and the sample pipeline
 
 ## Architecture
 
-Raw Logs → Ingestion → Normalisation → Detection → Correlation → Severity Assessment → Investigation Reports
+```text
+Raw JSON Logs
+    |
+    v
+Ingestion and Validation
+    |
+    v
+Normalisation + Source Provenance
+    |
+    v
+Cross-source Duplicate Reconciliation
+    |                         \
+    |                          +--> Full source-level audit output
+    v
+Canonical Events
+    |
+    +--> Detection Rules
+    |
+    +--> Event Correlation
+              |
+              v
+       Incident Construction
+              |
+              v
+       Severity + Evidence Quality
+              |
+              v
+       JSON / CSV / HTML Reports
+```
+
+Detection and correlation operate on canonical events. The full annotated source-event collection is retained in the normalised event exports, including records marked as duplicate observations.
+
+## Detection Rules
+
+| Rule | Purpose |
+|---|---|
+| TH-001 | Repeated failed logins against one account from one source IP |
+| TH-002 | Successful login after repeated failures for the same account and source IP |
+| TH-003 | Sensitive or privileged activity as an investigation signal |
+| TH-004 | Failed authentication against multiple accounts from one source IP |
+| TH-005 | Successful login from a source IP not previously observed for that user in the available successful-login history |
+| TH-006 | Privileged activity following suspicious authentication in a matching user/session or fallback IP context |
+
+These rules are heuristic signals. They do not independently prove malicious intent or account compromise.
+
+## Duplicate Reconciliation
+
+Reconciliation is conservative and only considers records from different sources. Candidate records must agree on timestamp, event type, username, and metadata, and must share a session ID or source IP. Conflicting session IDs or IP addresses prevent a match.
+
+The original records are retained with their source references. A canonical representative is used for detection and correlation to reduce duplicate alerting and timeline inflation. A match is a heuristic, not proof that two log records describe the same real-world action.
 
 ## Technology Stack
 
-- Python
+- Python 3.11+
 - JSON and CSV
 - Pytest
 - Git
 
 ## Running the Project
 
+From the `TraceHawk` project directory:
+
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python -m pytest -v
 python main.py
 ```
 
-## Security Trade-offs
+Generated files are written to the directory configured by `reporting.output_directory` in `config.json` (default: `data/output`). Outputs include:
 
-The detection engine uses configurable rules and thresholds. Lower thresholds may increase detection sensitivity but can also increase false positives. Higher thresholds can reduce alert noise while potentially missing lower-volume suspicious activity.
+- `normalised_events.csv` — all source records with provenance and reconciliation annotations
+- `normalised_events.json` — full normalised source records, including preserved raw records
+- `alerts.json` — detection alerts and supporting evidence
+- `investigation_report.json` — structured incident reports
+- `investigation_report.html` — readable investigation report with alert evidence and source provenance
 
-Correlation uses user, source IP, session and timestamp relationships. These identifiers are useful for investigation but are not independently sufficient to establish malicious intent.
+## Configuration
 
-## Evaluation
+`config.json` controls failed-login thresholds, password-spraying account thresholds, post-authentication activity windows, correlation windows, and the report output directory.
 
-The system is evaluated using synthetic authentication and system events, with tests covering expected detection behaviour, unrelated activity, missing information and correlation scenarios.
+## Severity and Evidence Quality
 
-## Limitations
+Severity is a rule-weighted prioritisation score, not a calibrated probability of compromise. The score caps at 100. Lower-level rule contributions can be suppressed when their complete event evidence is already represented by the composite TH-006 rule.
 
-- Current ingestion supports structured JSON logs.
-- Detection rules are heuristic and require tuning.
+Evidence quality measures reference coverage, provenance diversity, temporal evidence, and available session/network context. It is not a probability or statistical confidence estimate.
+
+## Security Trade-offs and Limitations
+
+- Current ingestion supports structured JSON logs only.
+- Detection rules and severity weights are heuristic and require tuning against labelled datasets.
+- An unfamiliar source IP is only identified relative to successful-login history present in the input; this is not a complete user baseline.
+- Duplicate reconciliation is heuristic. It may miss duplicates or identify false duplicate candidates when independent events share the same attributes.
+- Graph correlation uses user, source IP, session, and timestamp relationships. These identifiers are useful context but are not independently sufficient to establish malicious intent.
 - The prototype does not perform automated containment or remediation.
 - Synthetic evaluation does not establish production detection effectiveness.
-- Correlation requires further optimisation for high-volume environments.
-
-## Future Improvements
-
-- Windows Event Log and Linux authentication log adapters.
-- Streaming event ingestion.
-- More advanced correlation rules.
-- Detection-rule configuration and versioning.
-- Improved false-positive analysis.
-- Persistent event storage and investigation history.
+- Correlation and reconciliation require further optimisation for high-volume environments.
 
 ## Scope and Safety
 
-TraceHawk is an educational defensive security project. Its sample events are synthetic and its detections are intended to support investigation, not automatically establish that an account or system has been compromised.
+TraceHawk is an educational defensive security project. Its sample events are synthetic, and its detections are intended to support human investigation rather than automatically establish that an account or system has been compromised.

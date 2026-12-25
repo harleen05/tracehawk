@@ -69,10 +69,10 @@ def test_no_alerts_produces_low_severity():
 
     assert result["score"] == 0
     assert result["severity"] == "LOW"
-    assert result["confidence"] == "LOW"
+    assert result["evidence_quality"] == "LOW"
 
 
-def test_confidence_uses_evidence_coverage():
+def test_evidence_quality_reports_evidence_coverage():
 
     events = [make_event("E1")]
 
@@ -83,6 +83,7 @@ def test_confidence_uses_evidence_coverage():
     result = calculate_severity(alerts, events)
 
     assert result["evidence_coverage"] == 50.0
+    assert result["evidence_quality_score"] >= 0
 
 
 def test_severity_is_capped_at_100():
@@ -104,3 +105,17 @@ def test_severity_is_capped_at_100():
     result = calculate_severity(alerts, events)
 
     assert result["score"] <= 100
+
+def test_overlapping_alerts_do_not_inflate_evidence_quality():
+
+    events = [make_event("E1"), make_event("E2")]
+    one_alert = [make_alert("TH-001", ["E1", "E2"])]
+    overlapping_alerts = one_alert + [
+        make_alert("TH-002", ["E1", "E2"]),
+        make_alert("TH-003", ["E1"]),
+    ]
+
+    baseline = calculate_severity(one_alert, events)
+    expanded = calculate_severity(overlapping_alerts, events)
+
+    assert expanded["evidence_quality_score"] == baseline["evidence_quality_score"]

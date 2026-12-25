@@ -3,12 +3,26 @@ from html import escape
 
 
 def safe(value):
-    """Safely convert values into HTML text."""
+    """Escape a value for safe insertion into HTML text."""
     return escape(str(value if value is not None else "N/A"))
 
 
-def generate_html_report(reports, output_path):
+def _source_record_ids(records):
+    return ", ".join(
+        str(record.get("source_record_id") or record.get("event_id") or "N/A")
+        for record in records
+    ) or "N/A"
 
+
+def _source_names(event):
+    sources = event.get("duplicate_sources") or []
+    if not sources and event.get("source"):
+        sources = [event["source"]]
+    return ", ".join(sorted(set(sources))) or "N/A"
+
+
+def generate_html_report(reports, output_path):
+    """Generate an HTML investigation report with alert evidence and provenance."""
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -21,140 +35,50 @@ def generate_html_report(reports, output_path):
         "<title>TraceHawk Investigation Report</title>",
         """
         <style>
-            * {
-                box-sizing: border-box;
-            }
-
+            * { box-sizing: border-box; }
             body {
-                margin: 0;
-                padding: 30px;
-                font-family: Arial, sans-serif;
-                background: #f3f4f6;
-                color: #1f2937;
-                line-height: 1.6;
+                margin: 0; padding: 30px; font-family: Arial, sans-serif;
+                background: #f3f4f6; color: #1f2937; line-height: 1.6;
             }
-
-            .container {
-                max-width: 1100px;
-                margin: auto;
-            }
-
+            .container { max-width: 1200px; margin: auto; }
             header {
-                background: #111827;
-                color: white;
-                padding: 28px;
-                border-radius: 12px;
-                margin-bottom: 25px;
+                background: #111827; color: white; padding: 28px;
+                border-radius: 12px; margin-bottom: 25px;
             }
-
-            header h1 {
-                margin: 0;
-            }
-
+            header h1 { margin: 0; }
             .incident {
-                background: white;
-                padding: 25px;
-                margin-bottom: 25px;
-                border-radius: 12px;
-                box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+                background: white; padding: 25px; margin-bottom: 25px;
+                border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06);
             }
-
-            .summary {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 15px;
-                margin: 20px 0;
-            }
-
+            .summary { display: flex; flex-wrap: wrap; gap: 15px; margin: 20px 0; }
             .metric {
-                flex: 1;
-                min-width: 150px;
-                padding: 15px;
-                background: #f9fafb;
-                border: 1px solid #e5e7eb;
-                border-radius: 8px;
+                flex: 1; min-width: 155px; padding: 15px;
+                background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px;
             }
-
-            .metric strong {
-                display: block;
-                font-size: 22px;
-            }
-
-            .section {
-                margin-top: 28px;
-            }
-
-            .section h3 {
-                border-bottom: 1px solid #e5e7eb;
-                padding-bottom: 8px;
-            }
-
-            .severity {
-                font-weight: bold;
-            }
-
-            .critical {
-                color: #b91c1c;
-            }
-
-            .high {
-                color: #c2410c;
-            }
-
-            .medium {
-                color: #a16207;
-            }
-
-            .low {
-                color: #15803d;
-            }
-
+            .metric strong { display: block; font-size: 22px; }
+            .section { margin-top: 28px; }
+            .section h3 { border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
+            .severity { font-weight: bold; }
+            .critical { color: #b91c1c; }
+            .high { color: #c2410c; }
+            .medium { color: #a16207; }
+            .low { color: #15803d; }
             .alert {
-                background: #f9fafb;
-                border: 1px solid #e5e7eb;
-                border-left: 4px solid #64748b;
-                border-radius: 7px;
-                padding: 15px;
-                margin: 12px 0;
+                background: #f9fafb; border: 1px solid #e5e7eb;
+                border-left: 4px solid #64748b; border-radius: 7px;
+                padding: 15px; margin: 12px 0;
             }
-
-            .alert h4 {
-                margin: 0 0 8px;
-            }
-
-            table {
-                width: 100%;
-                border-collapse: collapse;
-                margin-top: 12px;
-                font-size: 14px;
-            }
-
+            .alert h4 { margin: 0 0 8px; }
+            .table-wrap { width: 100%; overflow-x: auto; }
+            table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
             th, td {
-                border: 1px solid #e5e7eb;
-                padding: 10px;
-                text-align: left;
-                overflow-wrap: anywhere;
+                border: 1px solid #e5e7eb; padding: 10px; text-align: left;
+                overflow-wrap: anywhere; vertical-align: top;
             }
-
-            th {
-                background: #f3f4f6;
-            }
-
-            .reason {
-                margin: 8px 0;
-            }
-
-            .muted {
-                color: #6b7280;
-                font-size: 13px;
-            }
-
-            footer {
-                text-align: center;
-                color: #6b7280;
-                margin-top: 30px;
-                font-size: 13px;
-            }
+            th { background: #f3f4f6; }
+            .reason { margin: 8px 0; }
+            .muted { color: #6b7280; font-size: 13px; }
+            footer { text-align: center; color: #6b7280; margin-top: 30px; font-size: 13px; }
         </style>
         """,
         "</head>",
@@ -163,219 +87,127 @@ def generate_html_report(reports, output_path):
         """
         <header>
             <h1>TraceHawk Security Investigation</h1>
-            <p>Security event correlation and investigation report</p>
+            <p>Security event correlation, evidence and provenance report</p>
         </header>
         """,
     ]
 
     if not reports:
         html.append(
-            '<div class="incident">'
-            '<h2>No security incidents identified</h2>'
-            '<p>No alerts met the current incident-creation criteria.</p>'
-            '</div>'
+            '<div class="incident"><h2>No security incidents identified</h2>'
+            '<p>No alerts met the current incident-creation criteria.</p></div>'
         )
 
     for report in reports:
-
         severity_data = report.get("severity", {})
-
         severity = severity_data.get("severity", "UNKNOWN")
-        severity_class = severity.lower()
-
-        confidence = severity_data.get(
-            "confidence", "NOT AVAILABLE"
-        )
-
-        confidence_score = severity_data.get(
-            "confidence_score", "N/A"
-        )
-
-        score = severity_data.get("score", "N/A")
-
         alerts = report.get("alerts", [])
         timeline = report.get("timeline", [])
+        quality = severity_data.get("evidence_quality", "NOT AVAILABLE")
+        quality_score = severity_data.get("evidence_quality_score", "N/A")
 
         html.append('<section class="incident">')
-
+        html.append(f"<h2>{safe(report.get('incident_id'))}</h2>")
+        html.append(f"<p><strong>User:</strong> {safe(report.get('username'))}</p>")
         html.append(
-            f"<h2>{safe(report.get('incident_id'))}</h2>"
-        )
-
-        html.append(
-            f"<p><strong>User:</strong> "
-            f"{safe(report.get('username'))}</p>"
-        )
-
-        html.append(
-            f'<p class="severity {safe(severity_class)}">'
+            f'<p class="severity {safe(severity.lower())}">'
             f"Severity: {safe(severity)}</p>"
         )
 
-        # -------------------------------------------------
-        # INCIDENT SUMMARY
-        # -------------------------------------------------
-
         html.append('<div class="summary">')
-
         metrics = [
-            ("Severity score", score),
-            ("Confidence", confidence),
-            ("Confidence score", confidence_score),
+            ("Severity score", severity_data.get("score", "N/A")),
+            ("Evidence quality", quality),
+            ("Evidence quality score", quality_score),
+            ("Evidence coverage", f"{severity_data.get('evidence_coverage', 'N/A')}%"),
             ("Detection alerts", len(alerts)),
-            ("Timeline events", len(timeline)),
+            ("Canonical timeline events", len(timeline)),
         ]
-
         for label, value in metrics:
             html.append(
                 '<div class="metric">'
-                f"<span>{safe(label)}</span>"
-                f"<strong>{safe(value)}</strong>"
-                '</div>'
+                f"<span>{safe(label)}</span><strong>{safe(value)}</strong>"
+                "</div>"
             )
-
         html.append("</div>")
 
         html.append(
-            f"<p><strong>Start:</strong> "
-            f"{safe(report.get('start_time'))}</p>"
+            f"<p><strong>Start:</strong> {safe(report.get('start_time'))}</p>"
+            f"<p><strong>End:</strong> {safe(report.get('end_time'))}</p>"
         )
 
-        html.append(
-            f"<p><strong>End:</strong> "
-            f"{safe(report.get('end_time'))}</p>"
-        )
-
-        # -------------------------------------------------
-        # RULE CONTRIBUTIONS
-        # -------------------------------------------------
-
-        html.append(
-            '<div class="section">'
-            '<h3>Severity breakdown</h3>'
-        )
-
-        contributions = severity_data.get(
-            "rule_contributions", []
-        )
-
+        # Severity contributions.
+        html.append('<div class="section"><h3>Severity breakdown</h3>')
+        contributions = severity_data.get("rule_contributions", [])
         if contributions:
-
-            html.append("""
-                <table>
-                    <tr>
-                        <th>Rule ID</th>
-                        <th>Detection</th>
-                        <th>Alerts</th>
-                        <th>Points</th>
-                    </tr>
-            """)
-
-            for contribution in contributions:
-
+            html.append('<div class="table-wrap"><table><tr><th>Rule ID</th><th>Detection</th><th>Alerts</th><th>Points</th></tr>')
+            for item in contributions:
                 html.append(
                     "<tr>"
-                    f"<td>{safe(contribution.get('rule_id'))}</td>"
-                    f"<td>{safe(contribution.get('rule_name'))}</td>"
-                    f"<td>{safe(contribution.get('alert_count'))}</td>"
-                    f"<td>{safe(contribution.get('points'))}</td>"
+                    f"<td>{safe(item.get('rule_id'))}</td>"
+                    f"<td>{safe(item.get('rule_name'))}</td>"
+                    f"<td>{safe(item.get('alert_count'))}</td>"
+                    f"<td>{safe(item.get('points'))}</td>"
                     "</tr>"
                 )
-
-            html.append("</table>")
-
+            html.append("</table></div>")
         else:
-            html.append(
-                "<p>No rule contribution details available.</p>"
-            )
+            html.append("<p>No rule contribution details available.</p>")
 
+        details = severity_data.get("evidence_quality_details", {})
         html.append(
-            f"<p><strong>Evidence coverage:</strong> "
-            f"{safe(severity_data.get('evidence_coverage', 'N/A'))}%"
-            "</p>"
+            f"<p><strong>Matched event references:</strong> "
+            f"{safe(details.get('matched_event_count', 'N/A'))} / "
+            f"{safe(details.get('referenced_event_count', 'N/A'))}</p>"
+            f"<p><strong>Distinct log sources:</strong> "
+            f"{safe(details.get('source_count', 'N/A'))}</p>"
         )
 
-        suppressed = severity_data.get(
-            "suppressed_overlapping_rules", []
-        )
-
+        suppressed = severity_data.get("suppressed_overlapping_rules", [])
         if suppressed:
             html.append(
                 "<p><strong>Overlapping rules not scored separately:</strong> "
                 f"{safe(', '.join(suppressed))}</p>"
             )
-
+        html.append(
+            '<p class="muted">Evidence quality describes evidence completeness and context. '
+            'It is not a probability of compromise.</p>'
+        )
         html.append("</div>")
 
-        # -------------------------------------------------
-        # INVESTIGATION REASONS
-        # -------------------------------------------------
-
-        html.append(
-            '<div class="section">'
-            '<h3>Investigation reasoning</h3>'
-        )
-
+        # Investigation reasoning.
+        html.append('<div class="section"><h3>Investigation reasoning</h3>')
         for reason in severity_data.get("reasons", []):
-
-            html.append(
-                f'<p class="reason">• {safe(reason)}</p>'
-            )
-
+            html.append(f'<p class="reason">• {safe(reason)}</p>')
         html.append("</div>")
 
-        # -------------------------------------------------
-        # DETECTION ALERTS AND EVIDENCE
-        # -------------------------------------------------
-
-        html.append(
-            '<div class="section">'
-            '<h3>Detection alerts and supporting evidence</h3>'
-        )
-
+        # Alert evidence and provenance.
+        html.append('<div class="section"><h3>Detection alerts and supporting evidence</h3>')
         if not alerts:
             html.append("<p>No alerts associated with this incident.</p>")
 
         for alert in alerts:
-
             html.append('<div class="alert">')
-
             html.append(
-                f"<h4>{safe(alert.get('rule_id'))} — "
-                f"{safe(alert.get('rule_name'))}</h4>"
-            )
-
-            html.append(
+                f"<h4>{safe(alert.get('rule_id'))} — {safe(alert.get('rule_name'))}</h4>"
                 f"<p>{safe(alert.get('reason'))}</p>"
-            )
-
-            html.append(
                 f"<p><strong>Recommended severity:</strong> "
                 f"{safe(alert.get('severity_recommendation', 'N/A'))}</p>"
-            )
-
-            html.append(
-                f"<p><strong>Source IP:</strong> "
-                f"{safe(alert.get('source_ip'))}</p>"
+                f"<p><strong>Source IP:</strong> {safe(alert.get('source_ip'))}</p>"
             )
 
             evidence = alert.get("evidence", [])
-
             if evidence:
-
-                html.append("""
-                    <table>
-                        <tr>
-                            <th>Event ID</th>
-                            <th>Timestamp</th>
-                            <th>Event type</th>
-                            <th>Username</th>
-                            <th>Source IP</th>
-                        </tr>
-                """)
+                html.append('<div class="table-wrap"><table><tr>')
+                for heading in (
+                    "Event ID", "Timestamp", "Event type", "Username",
+                    "Source IP", "Log source(s)", "Source record ID(s)",
+                ):
+                    html.append(f"<th>{heading}</th>")
+                html.append("</tr>")
 
                 for item in evidence:
-
+                    source_records = item.get("source_records", [])
                     html.append(
                         "<tr>"
                         f"<td>{safe(item.get('event_id'))}</td>"
@@ -383,72 +215,49 @@ def generate_html_report(reports, output_path):
                         f"<td>{safe(item.get('event_type'))}</td>"
                         f"<td>{safe(item.get('username'))}</td>"
                         f"<td>{safe(item.get('source_ip'))}</td>"
+                        f"<td>{safe(_source_names(item))}</td>"
+                        f"<td>{safe(_source_record_ids(source_records) if source_records else item.get('source_record_id'))}</td>"
                         "</tr>"
                     )
-
-                html.append("</table>")
-
+                html.append("</table></div>")
             else:
-
-                html.append(
-                    '<p class="muted">No detailed evidence records '
-                    'were attached to this alert.</p>'
-                )
-
+                html.append('<p class="muted">No detailed evidence records attached.</p>')
             html.append("</div>")
-
         html.append("</div>")
 
-        # -------------------------------------------------
-        # COMPLETE INVESTIGATION TIMELINE
-        # -------------------------------------------------
-
-        html.append(
-            '<div class="section">'
-            '<h3>Complete investigation timeline</h3>'
-        )
-
-        html.append("""
-            <table>
-                <tr>
-                    <th>Timestamp</th>
-                    <th>Event ID</th>
-                    <th>Event type</th>
-                    <th>Source IP</th>
-                    <th>Session ID</th>
-                </tr>
-        """)
-
-        for event in sorted(
-            timeline,
-            key=lambda item: item.get("timestamp", ""),
+        # Canonical timeline, with source provenance.
+        html.append('<div class="section"><h3>Canonical investigation timeline and provenance</h3>')
+        html.append('<div class="table-wrap"><table><tr>')
+        for heading in (
+            "Timestamp", "Event ID", "Event type", "Username",
+            "Source IP", "Session ID", "Log source(s)", "Source record ID(s)",
         ):
+            html.append(f"<th>{heading}</th>")
+        html.append("</tr>")
 
+        for event in sorted(timeline, key=lambda item: item.get("timestamp", "")):
+            source_records = event.get("source_records", [])
             html.append(
                 "<tr>"
                 f"<td>{safe(event.get('timestamp'))}</td>"
                 f"<td>{safe(event.get('event_id'))}</td>"
                 f"<td>{safe(event.get('event_type'))}</td>"
+                f"<td>{safe(event.get('username'))}</td>"
                 f"<td>{safe(event.get('source_ip'))}</td>"
                 f"<td>{safe(event.get('session_id'))}</td>"
+                f"<td>{safe(_source_names(event))}</td>"
+                f"<td>{safe(_source_record_ids(source_records) if source_records else event.get('source_record_id'))}</td>"
                 "</tr>"
             )
-
-        html.append("</table>")
+        html.append("</table></div>")
         html.append("</div>")
-
         html.append("</section>")
 
     html.extend([
-        "<footer>",
-        "Generated by TraceHawk Security Engine",
-        "</footer>",
+        "<footer>Generated by TraceHawk Security Engine</footer>",
         "</div>",
         "</body>",
         "</html>",
     ])
 
-    path.write_text(
-        "\n".join(html),
-        encoding="utf-8",
-    )
+    path.write_text("\n".join(html), encoding="utf-8")

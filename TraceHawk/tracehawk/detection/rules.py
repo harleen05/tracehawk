@@ -10,25 +10,21 @@ PRIVILEGED_EVENTS = {
 
 
 def event_evidence(event):
-    """Create a JSON-serialisable evidence record."""
-
+    """Create a JSON-serialisable evidence record with provenance."""
     timestamp = event["timestamp"]
-
     return {
         "event_id": event["event_id"],
         "event_type": event["event_type"],
-        "timestamp": (
-            timestamp.isoformat()
-            if hasattr(timestamp, "isoformat")
-            else str(timestamp)
-        ),
+        "timestamp": timestamp.isoformat() if hasattr(timestamp, "isoformat") else str(timestamp),
         "username": event.get("username"),
         "source_ip": event.get("source_ip"),
         "source": event.get("source"),
-"source_record_id": event.get("source_record_id"),
-"duplicate_group_id": event.get("duplicate_group_id"),
-"duplicate_sources": event.get("duplicate_sources", []),
-"source_records": event.get("source_records", []),
+        "source_record_id": event.get("source_record_id"),
+        "is_canonical": event.get("is_canonical", True),
+        "duplicate_group_id": event.get("duplicate_group_id"),
+        "duplicate_event_ids": event.get("duplicate_event_ids", []),
+        "duplicate_sources": event.get("duplicate_sources", []),
+        "source_records": event.get("source_records", []),
     }
 
 
