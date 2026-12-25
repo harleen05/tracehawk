@@ -205,7 +205,8 @@
       "label": "malicious",
       "description": "Password spray followed by a successful login",
       "expected_rules": [
-        "TH-004"
+        "TH-004",
+        "TH-007"
       ],
       "min_severity": "HIGH",
       "authentication": [

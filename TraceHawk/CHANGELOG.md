@@ -1,0 +1,46 @@
+# Changelog
+
+## TraceHawk update — Detection tuning
+
+- Event names are matched case-insensitively; `raw_record` keeps the original value.
+- Failure thresholds (TH-001, TH-002, TH-006) count near-simultaneous records from different sources once. Reconciliation is unchanged.
+- Added TH-007, successful login after password spraying (weight 55).
+- Raised the TH-002 weight from 20 to 50, so success after repeated failures is HIGH without later privileged activity.
+- Overlap suppression now covers TH-002 and TH-007 evidence, so shared events are not scored twice.
+- Added `duplicate_count_tolerance_seconds` and `spray_max_success_ratio` to `config.json`.
+- Added TH-007 to the M06 expected rules. Before and after results are in `data/evaluation/RESULTS.md`.
+
+Validation: 68 tests passed on Python 3.13 (Linux); the sample run is unchanged.
+
+## TraceHawk update — Evaluation baseline
+
+- Added 24 labelled synthetic scenarios (12 malicious, 12 benign) in `data/evaluation/scenarios.json`.
+- Added `evaluate.py` and `tracehawk/evaluation/` to report precision, recall, F1, false-positive and false-negative rates per rule and per scenario.
+- Recorded the pre-tuning results and methodology in `data/evaluation/BASELINE.md`.
+- Added 5 tests for scoring, dataset validation and reproducibility. Detection behaviour is unchanged.
+
+Validation: 55 tests passed on Python 3.13 (Linux); the sample run is unchanged.
+
+## TraceHawk update — Incident integrity
+
+- TH-001 and TH-004 now report each separate burst instead of only the first per source. A sustained burst raises one alert.
+- Moved incident construction from `main.py` to `tracehawk/investigation/incidents.py`.
+- Each alert now belongs to exactly one incident, and every alert evidence event appears in that incident's timeline.
+- Alerts are combined when they share activity evidence or touch the same correlation group. A multi-account password spray is one incident.
+- TH-005 baseline logins are kept as context. They do not merge incidents or change start and end times.
+- Added `affected_users` and `context_event_ids` to incident reports and the HTML report. `username` is `multiple` when an incident spans accounts.
+- Added 10 tests for burst detection and incident construction.
+
+Validation: 50 tests passed on Python 3.13 (Linux); the sample run is unchanged (9 source records, 8 canonical events, 1 duplicate candidate, 5 alerts, 1 incident, HIGH 55).
+
+## TraceHawk update — Event provenance and reconciliation
+
+- Added source-local record IDs and preserved original input records during normalisation.
+- Added conservative cross-source duplicate reconciliation with canonical-event selection.
+- Corrected the main execution flow so detection, correlation, and incident construction run once against canonical events.
+- Kept all annotated source records in CSV and JSON exports.
+- Added provenance references to detection evidence and HTML timelines.
+- Replaced the overlapping-rule-sensitive confidence indicator with an evidence-quality indicator based on reference coverage, source diversity, temporal context, and available identifiers.
+- Added integration and reporting tests.
+
+Validation performed in the project environment: 40 tests passed; sample run identified 9 source records, 8 canonical events, 1 duplicate candidate, 5 alerts, and 1 incident.

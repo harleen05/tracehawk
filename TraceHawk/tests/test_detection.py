@@ -5,6 +5,7 @@ from tracehawk.detection.rules import (
     detect_password_spraying,
     detect_unusual_login_source,
     detect_post_auth_privilege_activity,
+    detect_success_after_spray,
 )
 
 
@@ -303,3 +304,95 @@ def test_password_spraying_slow_attempts_do_not_alert():
     events = failures_at([0, 6, 12], ["alice", "bob", "carol"])
 
     assert detect_password_spraying(events) == []
+
+
+# ---------------------------------------------------------
+# CLOCK DIFFERENCES BETWEEN SOURCES
+# ---------------------------------------------------------
+
+def sourced(event_id, seconds, source):
+    event = make_event(event_id, make_start() + timedelta(seconds=seconds))
+    event["source"] = source
+    return event
+
+
+def test_skewed_copies_from_two_sources_count_once():
+    events = [
+        sourced("A1", 0, "authentication"), sourced("S1", 1, "system"),
+        sourced("A2", 60, "authentication"), sourced("S2", 61, "system"),
+    ]
+
+    assert detect_brute_force(events) == []
+
+
+def test_rapid_attempts_from_one_source_all_count():
+    events = [sourced(f"A{n}", n, "authentication") for n in range(3)]
+
+    assert len(detect_brute_force(events)) == 1
+
+
+def test_attempts_outside_tolerance_all_count():
+    events = [
+        sourced("A1", 0, "authentication"),
+        sourced("S1", 10, "system"),
+        sourced("A2", 20, "authentication"),
+    ]
+
+    assert len(detect_brute_force(events)) == 1
+
+
+# ---------------------------------------------------------
+# TH-007: SUCCESS AFTER PASSWORD SPRAYING
+# ---------------------------------------------------------
+
+def spray_then_success(winners, ip="192.168.1.105", after=3):
+    events = failures_at([0, 1, 2], ["alice", "bob", "carol"])
+    events += [
+        make_event(
+            f"OK{number}",
+            make_start() + timedelta(minutes=after),
+            event_type="login_success",
+            username=username,
+            source_ip=ip,
+        )
+        for number, username in enumerate(winners)
+    ]
+    return events
+
+
+def test_success_on_sprayed_account_alerts():
+    alerts = detect_success_after_spray(spray_then_success(["carol"]))
+
+    assert [alert["username"] for alert in alerts] == ["carol"]
+    assert len(alerts[0]["event_ids"]) == 4
+
+
+def test_success_without_prior_failure_alerts():
+    alerts = detect_success_after_spray(spray_then_success(["dave"]))
+
+    assert [alert["username"] for alert in alerts] == ["dave"]
+
+
+def test_success_from_another_address_does_not_alert():
+    events = spray_then_success(["carol"], ip="10.0.0.9")
+
+    assert detect_success_after_spray(events) == []
+
+
+def test_late_success_does_not_alert():
+    events = spray_then_success(["carol"], after=30)
+
+    assert detect_success_after_spray(events) == []
+
+
+def test_shared_gateway_where_most_accounts_succeed_does_not_alert():
+    events = spray_then_success(["alice", "bob", "carol"])
+
+    assert detect_success_after_spray(events) == []
+
+
+def test_known_limit_one_retry_behind_gateway_still_alerts():
+    """Indistinguishable from a successful spray using these fields."""
+    events = spray_then_success(["alice"])
+
+    assert len(detect_success_after_spray(events)) == 1

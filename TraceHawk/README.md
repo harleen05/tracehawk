@@ -76,6 +76,11 @@ Detection and correlation operate on canonical events. The full annotated source
 | TH-004 | Failed authentication against multiple accounts from one source IP |
 | TH-005 | Successful login from a source IP not previously observed for that user in the available successful-login history |
 | TH-006 | Privileged activity following suspicious authentication in a matching user/session or fallback IP context |
+| TH-007 | Successful login from an IP address that is password spraying, unless most accounts seen from it succeed |
+
+Event names are matched case-insensitively. For failure thresholds, matching records from different sources within `duplicate_count_tolerance_seconds` count as one attempt; all records stay in the evidence.
+
+TH-007 does not alert when more than `spray_max_success_ratio` of the accounts succeed. This reduces shared-gateway false alarms, but an attacker who also logs in to enough accounts they control could use it to evade the rule.
 
 These rules are heuristic signals. They do not independently prove malicious intent or account compromise.
 
@@ -110,13 +115,21 @@ Generated files are written to the directory configured by `reporting.output_dir
 - `investigation_report.json` — structured incident reports
 - `investigation_report.html` — readable investigation report with alert evidence and source provenance
 
+## Evaluation
+
+```bash
+python evaluate.py
+```
+
+Scores the pipeline against labelled synthetic scenarios and writes `data/output/evaluation_report.json`. See `data/evaluation/BASELINE.md` for methodology and limits. These results do not measure real-world accuracy.
+
 ## Configuration
 
 `config.json` controls failed-login thresholds, password-spraying account thresholds, post-authentication activity windows, correlation windows, and the report output directory.
 
 ## Severity and Evidence Quality
 
-Severity is a rule-weighted prioritisation score, not a calibrated probability of compromise. The score caps at 100. Lower-level rule contributions can be suppressed when their complete event evidence is already represented by the composite TH-006 rule.
+Severity is a rule-weighted prioritisation score, not a calibrated probability of compromise. The score caps at 100. A rule is not scored when its complete event evidence is already represented by a broader rule (TH-002, TH-006 or TH-007). A successful login after repeated failures scores HIGH, which also applies to a legitimate user who forgot a password.
 
 Evidence quality measures reference coverage, provenance diversity, temporal evidence, and available session/network context. It is not a probability or statistical confidence estimate.
 

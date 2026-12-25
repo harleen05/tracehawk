@@ -50,3 +50,16 @@ def test_normalize_events_assigns_source_record_ids_and_preserves_raw_record():
     assert result["event_id"] == "AUTHENTICATION_0001"
     assert result["source_record_id"] == "AUTHENTICATION:0001"
     assert result["raw_record"] == record
+
+
+def test_event_names_are_case_insensitive_and_raw_value_is_kept():
+    record = {
+        "timestamp": "2026-12-24T10:00:00Z",
+        "event": " Login_Failed ",
+        "username": "alice",
+    }
+
+    result = normalize_event(record, "authentication")
+
+    assert result["event_type"] == "login_failed"
+    assert result["raw_record"]["event"] == " Login_Failed "

@@ -1,10 +1,19 @@
 RULE_WEIGHTS = {
     "TH-001": 15,
-    "TH-002": 20,
+    "TH-002": 50,
     "TH-003": 10,
     "TH-004": 25,
     "TH-005": 10,
     "TH-006": 55,
+    "TH-007": 55,
+}
+
+# A rule is not scored when a listed rule's evidence already covers all of it.
+SUPPRESSED_BY = {
+    "TH-001": ("TH-006", "TH-007", "TH-002"),
+    "TH-002": ("TH-006", "TH-007"),
+    "TH-003": ("TH-006",),
+    "TH-004": ("TH-007",),
 }
 
 RULE_DESCRIPTIONS = {
@@ -14,6 +23,7 @@ RULE_DESCRIPTIONS = {
     "TH-004": "Possible password spraying",
     "TH-005": "Unusual successful login source",
     "TH-006": "Privilege activity after suspicious authentication",
+    "TH-007": "Successful login after password spraying",
 }
 
 
@@ -99,9 +109,8 @@ def _calculate_evidence_quality(alerts, incident_events, referenced_event_ids):
 def calculate_severity(alerts, incident_events):
     """Calculate explainable severity and a separate evidence-quality score.
 
-    Each rule contributes at most once. Lower-level authentication/activity
-    alerts are not scored again when their full evidence is represented by
-    the composite TH-006 alert.
+    Each rule contributes at most once. A rule is not scored again when its
+    full evidence is represented by a rule listed in SUPPRESSED_BY.
     """
     alerts = alerts or []
     incident_events = incident_events or []
@@ -112,17 +121,17 @@ def calculate_severity(alerts, incident_events):
         if alert.get("rule_id")
     }
 
-    composite_evidence_ids = {
-        event_id
-        for alert in alerts
-        if alert.get("rule_id") == "TH-006"
-        for event_id in alert.get("event_ids", [])
-    }
+    evidence_by_rule = {}
+    for alert in alerts:
+        evidence_by_rule.setdefault(alert.get("rule_id"), set()).update(
+            alert.get("event_ids", [])
+        )
 
     score = 0
     reasons = []
     contributions = []
     suppressed_rules = []
+    suppressed_under = {}
 
     for rule_id in sorted(rule_ids):
         if rule_id not in RULE_WEIGHTS:
@@ -138,13 +147,17 @@ def calculate_severity(alerts, incident_events):
             for event_id in alert.get("event_ids", [])
         }
 
-        if (
-            rule_id in {"TH-001", "TH-002", "TH-003"}
-            and composite_evidence_ids
-            and rule_event_ids
-            and rule_event_ids.issubset(composite_evidence_ids)
-        ):
+        covering_rule = next(
+            (
+                other for other in SUPPRESSED_BY.get(rule_id, ())
+                if rule_event_ids
+                and rule_event_ids <= evidence_by_rule.get(other, set())
+            ),
+            None,
+        )
+        if covering_rule:
             suppressed_rules.append(rule_id)
+            suppressed_under.setdefault(covering_rule, []).append(rule_id)
             continue
 
         points = RULE_WEIGHTS[rule_id]
@@ -171,11 +184,12 @@ def calculate_severity(alerts, incident_events):
         referenced_event_ids,
     )
 
-    if suppressed_rules:
+    for covering_rule, covered in suppressed_under.items():
         reasons.append(
             "Overlapping evidence from "
-            + ", ".join(suppressed_rules)
-            + " was not scored separately because TH-006 already represents those events."
+            + ", ".join(covered)
+            + f" was not scored separately because {covering_rule} "
+            "already represents those events."
         )
 
     if not alerts:

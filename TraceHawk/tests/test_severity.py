@@ -119,3 +119,42 @@ def test_overlapping_alerts_do_not_inflate_evidence_quality():
     expanded = calculate_severity(overlapping_alerts, events)
 
     assert expanded["evidence_quality_score"] == baseline["evidence_quality_score"]
+
+
+def test_successful_brute_force_is_high_without_double_counting():
+    events = [make_event("E1"), make_event("E2")]
+    alerts = [
+        make_alert("TH-001", ["E1"]),
+        make_alert("TH-002", ["E1", "E2"]),
+    ]
+
+    result = calculate_severity(alerts, events)
+
+    assert (result["score"], result["severity"]) == (50, "HIGH")
+    assert result["suppressed_overlapping_rules"] == ["TH-001"]
+
+
+def test_successful_spray_is_high_without_double_counting():
+    events = [make_event("E1"), make_event("E2")]
+    alerts = [
+        make_alert("TH-004", ["E1"]),
+        make_alert("TH-007", ["E1", "E2"]),
+    ]
+
+    result = calculate_severity(alerts, events)
+
+    assert (result["score"], result["severity"]) == (55, "HIGH")
+    assert result["suppressed_overlapping_rules"] == ["TH-004"]
+
+
+def test_spray_success_covers_the_success_after_failures_evidence():
+    events = [make_event("E1"), make_event("E2")]
+    alerts = [
+        make_alert("TH-002", ["E1", "E2"]),
+        make_alert("TH-007", ["E1", "E2"]),
+    ]
+
+    result = calculate_severity(alerts, events)
+
+    assert result["score"] == 55
+    assert result["suppressed_overlapping_rules"] == ["TH-002"]

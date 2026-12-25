@@ -105,11 +105,52 @@ def find_bursts(records, window, qualifies):
         start = end + 1
 
 
+def distinct_attempts(events, tolerance_seconds=2):
+    """Return one event per likely real attempt, for threshold counting.
+
+    Records of the same event for the same user and IP, from different log
+    sources and within ``tolerance_seconds``, count once. Each source adds at
+    most one record to an attempt. This only affects counting: every record
+    stays in the evidence, and reconciliation is unchanged.
+    """
+    tolerance = timedelta(seconds=tolerance_seconds)
+    attempts = []
+
+    for event in sorted(events, key=lambda item: item["timestamp"]):
+        key = (
+            event.get("event_type"),
+            event.get("username"),
+            event.get("source_ip"),
+        )
+        sources = set(event.get("duplicate_sources") or [event.get("source")])
+
+        for attempt in reversed(attempts):
+            if (
+                attempt["key"] == key
+                and not attempt["sources"] & sources
+                and event["timestamp"] - attempt["first"]["timestamp"]
+                <= tolerance
+            ):
+                attempt["sources"] |= sources
+                break
+        else:
+            attempts.append(
+                {"key": key, "sources": sources, "first": event}
+            )
+
+    return [attempt["first"] for attempt in attempts]
+
+
 # ---------------------------------------------------------
 # TH-001: BRUTE FORCE DETECTION
 # ---------------------------------------------------------
 
-def detect_brute_force(events, threshold=3, window_minutes=5):
+def detect_brute_force(
+    events,
+    threshold=3,
+    window_minutes=5,
+    tolerance_seconds=2,
+):
     """
     Detect repeated failed logins from one IP
     against one username within a time window.
@@ -140,7 +181,10 @@ def detect_brute_force(events, threshold=3, window_minutes=5):
         for burst in find_bursts(
             records,
             timedelta(minutes=window_minutes),
-            lambda window: len(window) >= threshold,
+            lambda window: (
+                len(distinct_attempts(window, tolerance_seconds))
+                >= threshold
+            ),
         ):
 
             alerts.append(
@@ -151,7 +195,8 @@ def detect_brute_force(events, threshold=3, window_minutes=5):
                     source_ip=ip,
                     evidence_events=burst,
                     reason=(
-                        f"{len(burst)} failed login attempts in one burst "
+                        f"{len(distinct_attempts(burst, tolerance_seconds))} "
+                        f"failed login attempts in one burst "
                         f"(threshold: {threshold} within "
                         f"{window_minutes} minutes)."
                     ),
@@ -170,6 +215,7 @@ def detect_success_after_failures(
     events,
     threshold=3,
     window_minutes=5,
+    tolerance_seconds=2,
 ):
     """
     Detect successful authentication following repeated
@@ -195,7 +241,9 @@ def detect_success_after_failures(
             )
         ]
 
-        if len(failures) >= threshold:
+        attempts = len(distinct_attempts(failures, tolerance_seconds))
+
+        if attempts >= threshold:
 
             evidence = sorted(
                 failures + [success],
@@ -211,7 +259,7 @@ def detect_success_after_failures(
                     evidence_events=evidence,
                     reason=(
                         f"Successful login occurred after "
-                        f"{len(failures)} failures."
+                        f"{attempts} failures."
                     ),
                     severity_recommendation="HIGH",
                 )
@@ -405,6 +453,7 @@ def detect_post_auth_privilege_activity(
     events,
     threshold=3,
     window_minutes=10,
+    tolerance_seconds=2,
 ):
     """
     Detect privileged activity following suspicious authentication.
@@ -435,7 +484,9 @@ def detect_post_auth_privilege_activity(
             )
         ]
 
-        if len(failures) < threshold:
+        attempts = len(distinct_attempts(failures, tolerance_seconds))
+
+        if attempts < threshold:
             continue
 
         privileged_events = []
@@ -501,8 +552,74 @@ def detect_post_auth_privilege_activity(
                     evidence_events=evidence,
                     reason=(
                         f"Privileged activity followed a successful "
-                        f"login after {len(failures)} authentication "
+                        f"login after {attempts} authentication "
                         f"failures."
+                    ),
+                    severity_recommendation="HIGH",
+                )
+            )
+
+    return alerts
+
+
+# ---------------------------------------------------------
+# TH-007: SUCCESSFUL LOGIN AFTER PASSWORD SPRAYING
+# ---------------------------------------------------------
+
+def detect_success_after_spray(
+    events,
+    min_accounts=3,
+    window_minutes=5,
+    max_success_ratio=0.5,
+):
+    """
+    Detect a successful login from an IP address that is password spraying.
+
+    A success counts from the start of the spray burst until
+    ``window_minutes`` after its last failure, including an account with no
+    failure (the first guess was right). If more than ``max_success_ratio``
+    of the accounts seen succeed, the address looks like a shared gateway
+    where users mistyped, and no alert is raised.
+    """
+    window = timedelta(minutes=window_minutes)
+    by_id = {event["event_id"]: event for event in events}
+    alerts = []
+
+    for spray in detect_password_spraying(
+        events, min_accounts, window_minutes
+    ):
+        failures = [by_id[event_id] for event_id in spray["event_ids"]]
+        start = failures[0]["timestamp"]
+        end = failures[-1]["timestamp"] + window
+
+        first_success = {}
+        for event in sorted(events, key=lambda item: item["timestamp"]):
+            if (
+                event["event_type"] == "login_success"
+                and event.get("source_ip") == spray["source_ip"]
+                and start <= event["timestamp"] <= end
+            ):
+                first_success.setdefault(event["username"], event)
+
+        accounts = {event["username"] for event in failures}
+        accounts |= set(first_success)
+
+        if len(first_success) > max_success_ratio * len(accounts):
+            continue
+
+        for username, success in first_success.items():
+            alerts.append(
+                make_alert(
+                    rule_id="TH-007",
+                    rule_name="Successful login after password spraying",
+                    username=username,
+                    source_ip=spray["source_ip"],
+                    evidence_events=failures + [success],
+                    reason=(
+                        f"{username} logged in from an address that failed "
+                        f"against multiple accounts "
+                        f"({len(first_success)} of {len(accounts)} accounts "
+                        f"succeeded)."
                     ),
                     severity_recommendation="HIGH",
                 )
@@ -562,17 +679,19 @@ def run_detection(
         "post_auth_activity_window_minutes", 10
     )
 
+    tolerance = config.get("duplicate_count_tolerance_seconds", 2)
+
     alerts = []
 
     alerts.extend(
         detect_brute_force(
-            events, threshold, window_minutes
+            events, threshold, window_minutes, tolerance
         )
     )
 
     alerts.extend(
         detect_success_after_failures(
-            events, threshold, window_minutes
+            events, threshold, window_minutes, tolerance
         )
     )
 
@@ -597,6 +716,16 @@ def run_detection(
             events,
             threshold=threshold,
             window_minutes=post_auth_window,
+            tolerance_seconds=tolerance,
+        )
+    )
+
+    alerts.extend(
+        detect_success_after_spray(
+            events,
+            min_accounts=spray_min_accounts,
+            window_minutes=window_minutes,
+            max_success_ratio=config.get("spray_max_success_ratio", 0.5),
         )
     )
 

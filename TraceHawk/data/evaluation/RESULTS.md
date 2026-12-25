@@ -1,0 +1,17 @@
+# Results after detection tuning
+
+Same 24 scenario inputs as `BASELINE.md`.
+
+| Scenario level | Precision | Recall | F1 | False-positive rate |
+|---|---|---|---|---|
+| Any incident, before | 0.57 | 0.67 | 0.61 | 0.50 |
+| Any incident, after | 0.64 | 0.75 | 0.69 | 0.42 |
+| MEDIUM or higher, before | 0.67 | 0.33 | 0.44 | 0.17 |
+| MEDIUM or higher, after | 0.71 | 0.42 | 0.53 | 0.17 |
+
+- Resolved: M03, M06 (severity), M12 (event name case), B09 (clock difference).
+- Worse: B06 (forgotten password) is now HIGH instead of MEDIUM.
+- Open: M07-M11 and B05-B08, B11.
+- Label change: M06 now expects TH-007, which did not exist when it was labelled.
+
+The changes were designed against these scenarios, including the TH-007 success-ratio guard against B05. The improvement therefore shows that the intended cases now behave as labelled, not that detection would improve this much on unseen data.

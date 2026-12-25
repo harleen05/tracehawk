@@ -28,6 +28,10 @@ def normalize_event(record, source):
     if not timestamp or not event_type or not username:
         raise ValueError("Missing required event fields.")
 
+    # Event names are matched case-insensitively. raw_record keeps the original.
+    if isinstance(event_type, str):
+        event_type = event_type.strip().lower()
+
     return {
         "event_id": None,
         "source_record_id": None,
