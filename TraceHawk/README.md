@@ -68,8 +68,11 @@ flowchart TD
 | TH-005 | Successful login from an IP not seen before for that user | 10 |
 | TH-006 | Privileged activity after suspicious authentication | 55 |
 | TH-007 | Successful login from an IP that is spraying | 55 |
+| TH-008 | First observed success from an IP after slow guessing on the account | 30 |
 
 Severity adds the weights of the rules in an incident (each once, capped at 100): LOW below 25, MEDIUM from 25, HIGH from 50, CRITICAL from 75. It is a priority score, **not a probability of compromise**.
+
+TH-008 needs at least `slow_guess_threshold` (5) failures for one account from one IP within `slow_guess_window_minutes` (60), then the first success from that IP in the input. It stays quiet for fast bursts, which TH-002 covers. It can raise a false alarm when a device retries an old password and is then updated, and it misses an attacker using an address the account has logged in from. If privileged activity follows and TH-006 also fires, both are scored, because TH-008 includes earlier failures.
 
 Event names are matched case-insensitively. For failure thresholds, matching records from different sources within `duplicate_count_tolerance_seconds` count as one attempt. TH-007 stays quiet when more than `spray_max_success_ratio` of the accounts succeed, to reduce shared-gateway false alarms; an attacker who also logs in to enough accounts they control could use this to evade it.
 
@@ -128,8 +131,8 @@ Statuses are `NEW`, `INVESTIGATING`, `CONTAINED` and `RESOLVED`; the last two ne
 
 | Was the malicious scenario raised? | Precision | Recall | F1 | False-positive rate |
 |---|---|---|---|---|
-| Any incident | 0.64 (9 of 14) | 0.75 (9 of 12) | 0.69 | 0.42 (5 of 12) |
-| MEDIUM or higher | 0.71 (5 of 7) | 0.42 (5 of 12) | 0.53 | 0.17 (2 of 12) |
+| Any incident | 0.67 (10 of 15) | 0.83 (10 of 12) | 0.74 | 0.42 (5 of 12) |
+| MEDIUM or higher | 0.75 (6 of 8) | 0.50 (6 of 12) | 0.60 | 0.17 (2 of 12) |
 
 Correlation grouping, on 11 separate scenarios scored per pair of events: precision 1.00, recall 0.75, F1 0.86.
 
@@ -137,12 +140,12 @@ Correlation grouping, on 11 separate scenarios scored per pair of events: precis
 
 | Problem | Scenarios |
 |---|---|
-| Missed: slow or distributed password guessing | M08, M09, M10 |
+| Missed: distributed guessing and slow spraying | M09, M10 |
 | Raised, but ranked too low: new source then privilege use; stolen password then sensitive file access | M07, M11 |
 | Benign activity raises an incident: shared NAT address, forgotten password (rated HIGH), new network, routine admin or scheduled-job file access | B05, B06, B07, B08, B11 |
 | Slow activity split by the 30-minute correlation cap | G07 |
 
-A separate set of 17 scenarios (8 malicious, 9 benign) targets slow and distributed guessing. Currently none of the 8 attacks is raised, and none of the 9 benign cases raises an incident. See [`SLOW_GUESSING.md`](data/evaluation/SLOW_GUESSING.md).
+A separate set of 17 scenarios (8 malicious, 9 benign) targets slow and distributed guessing. Currently 1 of the 8 attacks is raised, and 1 of the 9 benign cases raises a false alarm (HB02). See [`SLOW_GUESSING.md`](data/evaluation/SLOW_GUESSING.md).
 
 ### How far to trust these numbers
 
@@ -155,13 +158,13 @@ Per-rule figures are printed by `evaluate.py`. See [`BASELINE.md`](data/evaluati
 
 ## Configuration
 
-`config.json` sets failed-login and spraying thresholds, post-authentication and correlation windows, and the output folder. Omitted settings use defaults.
+`config.json` sets failed-login, spraying and slow-guessing thresholds, post-authentication and correlation windows, and the output folder. Omitted settings use defaults.
 
 ## Limitations
 
 - Input is structured JSON from two fixed files.
 - Rules and weights are hand-chosen heuristics.
-- Slow and distributed guessing below the rate thresholds is not detected.
+- Distributed guessing and slow spraying below the rate thresholds are not detected. Slow guessing on one account is detected only within the TH-008 limits, and only if it succeeds.
 - There are no process-execution rules, dashboard charts or correlation graph view.
 - "Unseen IP" means unseen in the successful logins present in the input, not a full user baseline.
 - Evidence quality measures reference coverage, source diversity, timing and available identifiers. Coverage is nearly always 100%, so it currently does little to tell incidents apart. It is not a confidence estimate.

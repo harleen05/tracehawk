@@ -26,3 +26,12 @@ The changes were designed against these scenarios, including the TH-007 success-
 | After | 1.00 | 0.75 | 0.86 | 0.00 |
 
 Precision improved and recall fell. All remaining errors are in G07: slow guessing over 48 minutes is split because of the 30-minute chain cap. The scenarios were written for this change, so they are a regression check rather than independent evidence.
+
+## TH-008 (slow guessing)
+
+| Scenario level | Precision | Recall | F1 | False-positive rate |
+|---|---|---|---|---|
+| Any incident | 0.67 | 0.83 | 0.74 | 0.42 |
+| MEDIUM or higher | 0.75 | 0.50 | 0.60 | 0.17 |
+
+Resolved: M08. TH-008 was designed with M08 known, so this is in-sample. The false-positive rate on this set is unchanged, but the rule does raise a false alarm on HB02 in `slow_guessing.json`.

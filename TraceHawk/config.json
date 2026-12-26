@@ -5,7 +5,9 @@
     "password_spray_min_accounts": 3,
     "post_auth_activity_window_minutes": 10,
     "duplicate_count_tolerance_seconds": 2,
-    "spray_max_success_ratio": 0.5
+    "spray_max_success_ratio": 0.5,
+    "slow_guess_threshold": 5,
+    "slow_guess_window_minutes": 60
   },
   "correlation": {
     "time_window_minutes": 10,

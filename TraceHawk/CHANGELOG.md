@@ -1,5 +1,16 @@
 # Changelog
 
+## TraceHawk update — Slow password guessing (TH-008)
+
+- Added TH-008 (weight 30): first observed success from an IP after 5 or more failures on one account within 60 minutes. Fast bursts are left to TH-002.
+- Added `slow_guess_threshold` and `slow_guess_window_minutes` to `config.json`.
+- Added TH-008 to the expected rules of M08, HM01, HM02, HM03 and HM08. Labels and minimum severities are unchanged.
+- M08 and HM01 are now raised. HB02 is a new, known false alarm.
+- Original set F1: 0.69 to 0.74 (any incident), 0.53 to 0.60 (MEDIUM or higher). These are in-sample results.
+- Added 8 tests.
+
+Validation: 113 tests passed on Python 3.13.3 (Linux); the sample result is unchanged.
+
 ## TraceHawk update — Slow and distributed guessing baseline
 
 - Added 17 labelled synthetic scenarios in `data/evaluation/slow_guessing.json`; the original 24 are unchanged.

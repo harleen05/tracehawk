@@ -31,6 +31,8 @@ SCHEMA = {
         "post_auth_activity_window_minutes": _integer(1),
         "duplicate_count_tolerance_seconds": _number(0),
         "spray_max_success_ratio": _number(0, 1),
+        "slow_guess_threshold": _integer(2),
+        "slow_guess_window_minutes": _integer(1),
     },
     "correlation": {
         "time_window_minutes": _integer(1),

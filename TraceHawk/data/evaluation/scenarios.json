@@ -276,7 +276,9 @@
       "id": "M08",
       "label": "malicious",
       "description": "Slow brute force below the rate threshold, then success",
-      "expected_rules": [],
+      "expected_rules": [
+        "TH-008"
+      ],
       "min_severity": "MEDIUM",
       "authentication": [
         {

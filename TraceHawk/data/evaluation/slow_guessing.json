@@ -5,7 +5,9 @@
       "id": "HM01",
       "label": "malicious",
       "description": "Guess every ten minutes, six failures, then success",
-      "expected_rules": [],
+      "expected_rules": [
+        "TH-008"
+      ],
       "min_severity": "MEDIUM",
       "authentication": [
         {
@@ -57,7 +59,9 @@
       "id": "HM02",
       "label": "malicious",
       "description": "Four slow failures, then success",
-      "expected_rules": [],
+      "expected_rules": [
+        "TH-008"
+      ],
       "min_severity": "MEDIUM",
       "authentication": [
         {
@@ -97,7 +101,9 @@
       "id": "HM03",
       "label": "malicious",
       "description": "Guess every twenty minutes, then success",
-      "expected_rules": [],
+      "expected_rules": [
+        "TH-008"
+      ],
       "min_severity": "MEDIUM",
       "authentication": [
         {
@@ -345,7 +351,9 @@
       "id": "HM08",
       "label": "malicious",
       "description": "Slow guessing from an address the account used before",
-      "expected_rules": [],
+      "expected_rules": [
+        "TH-008"
+      ],
       "min_severity": "MEDIUM",
       "authentication": [
         {

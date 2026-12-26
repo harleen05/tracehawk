@@ -13,6 +13,8 @@ RECOMMENDATIONS = {
               "privilege or configuration changes.",
     "TH-007": "Treat the account that logged in as possibly exposed: confirm "
               "the login with its owner before trusting the session.",
+    "TH-008": "Ask the account owner whether the login and earlier failures "
+              "were theirs, for example a device using an old password.",
 }
 
 

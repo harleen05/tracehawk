@@ -629,6 +629,82 @@ def detect_success_after_spray(
 
 
 # ---------------------------------------------------------
+# TH-008: SLOW PASSWORD GUESSING FOLLOWED BY SUCCESS
+# ---------------------------------------------------------
+
+def detect_slow_guessing(
+    events,
+    threshold=5,
+    window_minutes=60,
+    fast_threshold=3,
+    fast_window_minutes=5,
+    tolerance_seconds=2,
+):
+    """
+    Detect many spread-out failures for one account from one IP,
+    followed by the first observed success from that IP.
+
+    Only the first success per account and IP is examined, so an address
+    the account has used before does not alert. Failures without a success
+    do not alert. Fast bursts are left to TH-002.
+    """
+    records = {}
+    for event in sorted(events, key=lambda item: item["timestamp"]):
+        if (
+            event["event_type"] in ("login_failed", "login_success")
+            and event.get("username")
+            and event.get("source_ip")
+        ):
+            key = (event["username"], event["source_ip"])
+            records.setdefault(key, []).append(event)
+
+    alerts = []
+
+    for (username, ip), history in records.items():
+        success = next(
+            (e for e in history if e["event_type"] == "login_success"), None
+        )
+        if success is None:
+            continue
+
+        def failures_within(minutes):
+            return [
+                e for e in history
+                if e["event_type"] == "login_failed"
+                and timedelta(0)
+                <= success["timestamp"] - e["timestamp"]
+                <= timedelta(minutes=minutes)
+            ]
+
+        failures = failures_within(window_minutes)
+        attempts = len(distinct_attempts(failures, tolerance_seconds))
+        fast_attempts = len(distinct_attempts(
+            failures_within(fast_window_minutes), tolerance_seconds
+        ))
+
+        if attempts < threshold or fast_attempts >= fast_threshold:
+            continue
+
+        alerts.append(
+            make_alert(
+                rule_id="TH-008",
+                rule_name="Successful login after slow password guessing",
+                username=username,
+                source_ip=ip,
+                evidence_events=failures + [success],
+                reason=(
+                    f"First observed success from this address followed "
+                    f"{attempts} failed attempts (threshold: {threshold} "
+                    f"within {window_minutes} minutes)."
+                ),
+                severity_recommendation="MEDIUM",
+            )
+        )
+
+    return alerts
+
+
+# ---------------------------------------------------------
 # DETECTION CONFIGURATION
 # ---------------------------------------------------------
 
@@ -726,6 +802,17 @@ def run_detection(
             min_accounts=spray_min_accounts,
             window_minutes=window_minutes,
             max_success_ratio=config.get("spray_max_success_ratio", 0.5),
+        )
+    )
+
+    alerts.extend(
+        detect_slow_guessing(
+            events,
+            threshold=config.get("slow_guess_threshold", 5),
+            window_minutes=config.get("slow_guess_window_minutes", 60),
+            fast_threshold=threshold,
+            fast_window_minutes=window_minutes,
+            tolerance_seconds=tolerance,
         )
     )
 

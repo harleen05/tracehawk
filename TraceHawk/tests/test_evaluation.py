@@ -3,7 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from tracehawk.evaluation.evaluator import evaluate, load_scenarios, score
+from tracehawk.evaluation.evaluator import (
+    evaluate, load_scenarios, run_scenario, score,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 DATASET = ROOT / "data" / "evaluation" / "scenarios.json"
@@ -74,3 +76,11 @@ def test_slow_guessing_set_is_separate_and_has_both_labels():
     assert not original & {scenario["id"] for scenario in hard}
     assert {scenario["label"] for scenario in hard} == {"malicious", "benign"}
     assert evaluate(hard, CONFIG)["scenario_count"] == len(hard)
+
+
+def test_slow_guessing_is_raised_at_medium_by_the_pipeline():
+    scenario = next(s for s in load_scenarios(DATASET) if s["id"] == "M08")
+
+    result = run_scenario(scenario, CONFIG)
+
+    assert result == {"fired_rules": ["TH-008"], "highest_severity": "MEDIUM"}

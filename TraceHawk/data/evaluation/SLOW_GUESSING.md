@@ -18,3 +18,12 @@ Labels and minimum severities were fixed before any new rule was written, but wi
 Some benign and malicious cases contain the same kind of event sequence (HB02 and HM01). Authentication logs alone cannot tell them apart.
 
 `expected_rules` is empty because no rule for these patterns exists yet. New rule IDs may be added when rules are built; labels and minimum severities stay fixed.
+
+## After TH-008
+
+| Level | TP | FP | FN | TN |
+|---|---|---|---|---|
+| Any incident | 1 | 1 | 7 | 8 |
+| MEDIUM or higher | 1 | 1 | 7 | 8 |
+
+HM01 is raised. HB02 is a false alarm. HM02, HM03 and HM08 are slow guessing outside the rule's limits and remain missed.

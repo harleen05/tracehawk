@@ -6,6 +6,7 @@ from tracehawk.detection.rules import (
     detect_unusual_login_source,
     detect_post_auth_privilege_activity,
     detect_success_after_spray,
+    detect_slow_guessing,
 )
 
 
@@ -396,3 +397,75 @@ def test_known_limit_one_retry_behind_gateway_still_alerts():
     events = spray_then_success(["alice"])
 
     assert len(detect_success_after_spray(events)) == 1
+
+
+# ---------------------------------------------------------
+# TH-008: SLOW GUESSING FOLLOWED BY SUCCESS
+# ---------------------------------------------------------
+
+def slow_events(failure_minutes, success_minute=55):
+    start = make_start()
+    events = [
+        make_event(f"F{number}", start + timedelta(minutes=minute))
+        for number, minute in enumerate(failure_minutes)
+    ]
+    if success_minute is not None:
+        events.append(make_event(
+            "S1", start + timedelta(minutes=success_minute), "login_success"
+        ))
+    return events
+
+
+def test_slow_guessing_then_success_alerts_once():
+    later = make_event(
+        "S2", make_start() + timedelta(minutes=58), "login_success"
+    )
+
+    alerts = detect_slow_guessing(slow_events([0, 10, 20, 30, 40]) + [later])
+
+    assert [alert["rule_id"] for alert in alerts] == ["TH-008"]
+    assert alerts[0]["event_ids"] == ["F0", "F1", "F2", "F3", "F4", "S1"]
+
+
+def test_slow_guessing_needs_the_threshold():
+    assert detect_slow_guessing(slow_events([0, 10, 20, 30])) == []
+
+
+def test_slow_guessing_ignores_failures_outside_the_window():
+    events = slow_events([0, 20, 30, 40, 50], success_minute=61)
+
+    assert detect_slow_guessing(events) == []
+
+
+def test_slow_guessing_needs_a_success():
+    events = slow_events([0, 10, 20, 30, 40], success_minute=None)
+
+    assert detect_slow_guessing(events) == []
+
+
+def test_slow_guessing_ignores_an_address_used_before():
+    earlier = make_event(
+        "S0", make_start() - timedelta(days=1), "login_success"
+    )
+
+    events = [earlier] + slow_events([0, 10, 20, 30, 40])
+
+    assert detect_slow_guessing(events) == []
+
+
+def test_slow_guessing_leaves_fast_bursts_to_th002():
+    events = slow_events([0, 10, 52, 53, 54])
+
+    assert detect_slow_guessing(events) == []
+
+
+def test_slow_guessing_does_not_combine_accounts_or_addresses():
+    events = slow_events([0, 10, 20])
+    start = make_start()
+    events.append(make_event("X1", start + timedelta(minutes=30), username="bob"))
+    events.append(make_event(
+        "X2", start + timedelta(minutes=40), source_ip="198.51.100.9"
+    ))
+
+    assert detect_slow_guessing(events) == []
+
