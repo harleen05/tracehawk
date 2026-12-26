@@ -35,6 +35,8 @@ SCHEMA = {
         "slow_guess_window_minutes": _integer(1),
         "distributed_min_ips": _integer(2),
         "distributed_window_minutes": _integer(1),
+        "slow_spray_min_accounts": _integer(2),
+        "slow_spray_window_minutes": _integer(1),
     },
     "correlation": {
         "time_window_minutes": _integer(1),

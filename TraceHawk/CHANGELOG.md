@@ -1,5 +1,22 @@
 # Changelog
 
+## TraceHawk update — Submission documentation
+
+- Added the problem statement and a TH-009 limitation to the README, and a current-results summary to `RESULTS.md`.
+- Added a short README at the repository root.
+- Documentation only.
+
+## TraceHawk update — Slow password spraying (TH-009)
+
+- Added TH-009 (weight 15): failures against 4 or more accounts from one IP within 60 minutes, unless most accounts seen succeed. Fast sprays are left to TH-004.
+- Added `slow_spray_min_accounts` and `slow_spray_window_minutes` to `config.json`.
+- Added TH-009 to the expected rules of M10, HM06 and HM07. Labels and minimum severities are unchanged.
+- M10, HM06 and HM07 are now raised; HM07 stays below its minimum severity. HB05 is a new, known false alarm.
+- Original set F1: 0.79 to 0.83 (any incident); MEDIUM or higher is unchanged at 0.67. These are in-sample results.
+- Added 7 tests.
+
+Validation: 127 tests passed on Python 3.13.3 (Linux); the sample result is unchanged.
+
 ## TraceHawk update — Distributed password guessing (TH-010)
 
 - Added TH-010 (weight 30): first observed success from an IP after failures on the account from 4 or more IPs within 15 minutes.

@@ -705,6 +705,79 @@ def detect_slow_guessing(
 
 
 # ---------------------------------------------------------
+# TH-009: SLOW PASSWORD SPRAYING
+# ---------------------------------------------------------
+
+def detect_slow_spraying(
+    events,
+    min_accounts=4,
+    window_minutes=60,
+    fast_min_accounts=3,
+    fast_window_minutes=5,
+    max_success_ratio=0.5,
+):
+    """
+    Detect spread-out failures against many accounts from one IP.
+
+    Bursts that TH-004 already reports are skipped. If more than
+    ``max_success_ratio`` of the accounts seen succeed, the address looks
+    like a shared gateway and no alert is raised. No success is required.
+    """
+    by_id = {event["event_id"]: event for event in events}
+    fast_ids = {
+        event_id
+        for alert in detect_password_spraying(
+            events, fast_min_accounts, fast_window_minutes
+        )
+        for event_id in alert["event_ids"]
+    }
+    alerts = []
+
+    for spray in detect_password_spraying(events, min_accounts, window_minutes):
+        if fast_ids.intersection(spray["event_ids"]):
+            continue
+
+        failures = [by_id[event_id] for event_id in spray["event_ids"]]
+        start = failures[0]["timestamp"]
+        end = failures[-1]["timestamp"] + timedelta(minutes=fast_window_minutes)
+
+        first_success = {}
+        for event in sorted(events, key=lambda item: item["timestamp"]):
+            if (
+                event["event_type"] == "login_success"
+                and event.get("source_ip") == spray["source_ip"]
+                and start <= event["timestamp"] <= end
+            ):
+                first_success.setdefault(event["username"], event)
+
+        accounts = {event["username"] for event in failures}
+        accounts |= set(first_success)
+
+        if len(first_success) > max_success_ratio * len(accounts):
+            continue
+
+        alerts.append(
+            make_alert(
+                rule_id="TH-009",
+                rule_name="Possible slow password spraying",
+                username="multiple",
+                source_ip=spray["source_ip"],
+                evidence_events=failures + list(first_success.values()),
+                reason=(
+                    f"Failed logins against {len({e['username'] for e in failures})} "
+                    f"accounts from one IP, spread over time (threshold: "
+                    f"{min_accounts} within {window_minutes} minutes). "
+                    f"Accounts that then logged in from it: "
+                    f"{', '.join(sorted(first_success)) or 'none'}."
+                ),
+                severity_recommendation="LOW",
+            )
+        )
+
+    return alerts
+
+
+# ---------------------------------------------------------
 # TH-010: DISTRIBUTED PASSWORD GUESSING FOLLOWED BY SUCCESS
 # ---------------------------------------------------------
 
@@ -887,6 +960,17 @@ def run_detection(
             events,
             min_ips=config.get("distributed_min_ips", 4),
             window_minutes=config.get("distributed_window_minutes", 15),
+        )
+    )
+
+    alerts.extend(
+        detect_slow_spraying(
+            events,
+            min_accounts=config.get("slow_spray_min_accounts", 4),
+            window_minutes=config.get("slow_spray_window_minutes", 60),
+            fast_min_accounts=spray_min_accounts,
+            fast_window_minutes=window_minutes,
+            max_success_ratio=config.get("spray_max_success_ratio", 0.5),
         )
     )
 

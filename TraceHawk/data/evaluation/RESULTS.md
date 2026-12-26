@@ -1,4 +1,17 @@
-# Results after detection tuning
+# Evaluation results
+
+## Current
+
+Original 24 scenarios. Later sections record each stage.
+
+| Scenario level | Precision | Recall | F1 | False-positive rate |
+|---|---|---|---|---|
+| Any incident | 0.71 | 1.00 | 0.83 | 0.42 |
+| MEDIUM or higher | 0.78 | 0.58 | 0.67 | 0.17 |
+
+Open: M07 and M11 (ranked too low), B05-B08 and B11 (benign incidents), G07 (correlation split). See `SLOW_GUESSING.md` for the separate set.
+
+## Detection tuning
 
 Same 24 scenario inputs as `BASELINE.md`.
 
@@ -44,3 +57,12 @@ Resolved: M08. TH-008 was designed with M08 known, so this is in-sample. The fal
 | MEDIUM or higher | 0.78 | 0.58 | 0.67 | 0.17 |
 
 Resolved: M09. TH-010 was designed with M09 known, so this is in-sample. It raises a false alarm on HB06 in `slow_guessing.json`.
+
+## TH-009 (slow spraying)
+
+| Scenario level | Precision | Recall | F1 | False-positive rate |
+|---|---|---|---|---|
+| Any incident | 0.71 | 1.00 | 0.83 | 0.42 |
+| MEDIUM or higher | 0.78 | 0.58 | 0.67 | 0.17 |
+
+Resolved: M10. TH-009 was designed with M10 known, so this is in-sample. It raises a false alarm on HB05 in `slow_guessing.json`.

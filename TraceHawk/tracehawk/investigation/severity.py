@@ -7,6 +7,7 @@ RULE_WEIGHTS = {
     "TH-006": 55,
     "TH-007": 55,
     "TH-008": 30,
+    "TH-009": 15,
     "TH-010": 30,
 }
 
@@ -27,6 +28,7 @@ RULE_DESCRIPTIONS = {
     "TH-006": "Privilege activity after suspicious authentication",
     "TH-007": "Successful login after password spraying",
     "TH-008": "Successful login after slow password guessing",
+    "TH-009": "Possible slow password spraying",
     "TH-010": "Successful login after distributed guessing",
 }
 

@@ -8,6 +8,7 @@ from tracehawk.detection.rules import (
     detect_success_after_spray,
     detect_slow_guessing,
     detect_distributed_guessing,
+    detect_slow_spraying,
 )
 
 
@@ -532,3 +533,62 @@ def test_distributed_guessing_does_not_combine_accounts():
     events[0]["username"] = "bob"
 
     assert detect_distributed_guessing(events) == []
+
+
+# ---------------------------------------------------------
+# TH-009: SLOW PASSWORD SPRAYING
+# ---------------------------------------------------------
+
+def slow_spray_events(users=("alice", "bob", "carol", "dave"), gap=8):
+    start = make_start()
+    return [
+        make_event(f"F{number}", start + timedelta(minutes=number * gap),
+                   username=user)
+        for number, user in enumerate(users)
+    ]
+
+
+def spray_success(event_id, user, minute):
+    return make_event(
+        event_id, make_start() + timedelta(minutes=minute),
+        "login_success", username=user,
+    )
+
+
+def test_slow_spraying_alerts_without_a_success():
+    alerts = detect_slow_spraying(slow_spray_events())
+
+    assert [alert["rule_id"] for alert in alerts] == ["TH-009"]
+    assert alerts[0]["event_ids"] == ["F0", "F1", "F2", "F3"]
+
+
+def test_slow_spraying_needs_enough_accounts():
+    events = slow_spray_events(users=("alice", "bob", "carol"))
+
+    assert detect_slow_spraying(events) == []
+
+
+def test_slow_spraying_needs_the_accounts_close_enough():
+    assert detect_slow_spraying(slow_spray_events(gap=25)) == []
+
+
+def test_slow_spraying_includes_a_success_as_evidence():
+    events = slow_spray_events() + [spray_success("S1", "dave", 26)]
+
+    alerts = detect_slow_spraying(events)
+
+    assert "S1" in alerts[0]["event_ids"]
+    assert "dave" in alerts[0]["reason"]
+
+
+def test_slow_spraying_ignores_a_gateway_where_most_succeed():
+    events = slow_spray_events() + [
+        spray_success(f"S{number}", user, number * 8 + 1)
+        for number, user in enumerate(("alice", "bob", "carol"))
+    ]
+
+    assert detect_slow_spraying(events) == []
+
+
+def test_slow_spraying_leaves_fast_sprays_to_th004():
+    assert detect_slow_spraying(slow_spray_events(gap=1)) == []

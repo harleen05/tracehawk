@@ -36,3 +36,12 @@ HM01 is raised. HB02 is a false alarm. HM02, HM03 and HM08 are slow guessing out
 | MEDIUM or higher | 2 | 2 | 6 | 7 |
 
 HM04 is also raised. HB06 is a new false alarm. HM05 is distributed guessing outside the window and remains missed.
+
+## After TH-009
+
+| Level | TP | FP | FN | TN |
+|---|---|---|---|---|
+| Any incident | 4 | 3 | 4 | 6 |
+| MEDIUM or higher | 2 | 2 | 6 | 7 |
+
+HM06 and HM07 are also raised, HM07 only at LOW. HB05 is a new false alarm. HM02, HM03, HM05 and HM08 remain missed.

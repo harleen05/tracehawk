@@ -374,7 +374,9 @@
       "id": "M10",
       "label": "malicious",
       "description": "Slow password spray below the rate threshold",
-      "expected_rules": [],
+      "expected_rules": [
+        "TH-009"
+      ],
       "min_severity": "LOW",
       "authentication": [
         {

@@ -269,7 +269,9 @@
       "id": "HM06",
       "label": "malicious",
       "description": "Slow spray over five accounts, no success",
-      "expected_rules": [],
+      "expected_rules": [
+        "TH-009"
+      ],
       "min_severity": "LOW",
       "authentication": [
         {
@@ -309,7 +311,9 @@
       "id": "HM07",
       "label": "malicious",
       "description": "Slow spray over five accounts, one succeeds",
-      "expected_rules": [],
+      "expected_rules": [
+        "TH-009"
+      ],
       "min_severity": "MEDIUM",
       "authentication": [
         {

@@ -9,7 +9,9 @@
     "slow_guess_threshold": 5,
     "slow_guess_window_minutes": 60,
     "distributed_min_ips": 4,
-    "distributed_window_minutes": 15
+    "distributed_window_minutes": 15,
+    "slow_spray_min_accounts": 4,
+    "slow_spray_window_minutes": 60
   },
   "correlation": {
     "time_window_minutes": 10,
