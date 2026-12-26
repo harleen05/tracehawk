@@ -142,6 +142,8 @@ Correlation grouping, on 11 separate scenarios scored per pair of events: precis
 | Benign activity raises an incident: shared NAT address, forgotten password (rated HIGH), new network, routine admin or scheduled-job file access | B05, B06, B07, B08, B11 |
 | Slow activity split by the 30-minute correlation cap | G07 |
 
+A separate set of 17 scenarios (8 malicious, 9 benign) targets slow and distributed guessing. Currently none of the 8 attacks is raised, and none of the 9 benign cases raises an incident. See [`SLOW_GUESSING.md`](data/evaluation/SLOW_GUESSING.md).
+
 ### How far to trust these numbers
 
 - The data is synthetic and was written knowing the rules. These are regression figures, not estimates of real-world accuracy.

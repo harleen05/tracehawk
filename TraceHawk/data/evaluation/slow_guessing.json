@@ -1,0 +1,850 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "HM01",
+      "label": "malicious",
+      "description": "Guess every ten minutes, six failures, then success",
+      "expected_rules": [],
+      "min_severity": "MEDIUM",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:10:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:20:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:30:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:40:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:50:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:55:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HM02",
+      "label": "malicious",
+      "description": "Four slow failures, then success",
+      "expected_rules": [],
+      "min_severity": "MEDIUM",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:10:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:20:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:30:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:40:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HM03",
+      "label": "malicious",
+      "description": "Guess every twenty minutes, then success",
+      "expected_rules": [],
+      "min_severity": "MEDIUM",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:20:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:40:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T10:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T10:20:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T10:40:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T11:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T11:20:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T11:40:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HM04",
+      "label": "malicious",
+      "description": "Six addresses guess one account, success from a seventh",
+      "expected_rules": [],
+      "min_severity": "MEDIUM",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.1"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.2"
+        },
+        {
+          "timestamp": "2026-11-02T09:04:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.3"
+        },
+        {
+          "timestamp": "2026-11-02T09:06:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.4"
+        },
+        {
+          "timestamp": "2026-11-02T09:08:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:10:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.6"
+        },
+        {
+          "timestamp": "2026-11-02T09:12:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "198.51.100.7"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HM05",
+      "label": "malicious",
+      "description": "Five addresses guess one account over two hours, then success",
+      "expected_rules": [],
+      "min_severity": "MEDIUM",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.1"
+        },
+        {
+          "timestamp": "2026-11-02T09:30:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.2"
+        },
+        {
+          "timestamp": "2026-11-02T10:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.3"
+        },
+        {
+          "timestamp": "2026-11-02T10:30:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.4"
+        },
+        {
+          "timestamp": "2026-11-02T11:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.5"
+        },
+        {
+          "timestamp": "2026-11-02T11:30:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "198.51.100.5"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HM06",
+      "label": "malicious",
+      "description": "Slow spray over five accounts, no success",
+      "expected_rules": [],
+      "min_severity": "LOW",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:08:00Z",
+          "event": "login_failed",
+          "username": "bob",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:16:00Z",
+          "event": "login_failed",
+          "username": "carol",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:24:00Z",
+          "event": "login_failed",
+          "username": "dave",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:32:00Z",
+          "event": "login_failed",
+          "username": "erin",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HM07",
+      "label": "malicious",
+      "description": "Slow spray over five accounts, one succeeds",
+      "expected_rules": [],
+      "min_severity": "MEDIUM",
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:08:00Z",
+          "event": "login_failed",
+          "username": "bob",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:16:00Z",
+          "event": "login_failed",
+          "username": "carol",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:24:00Z",
+          "event": "login_failed",
+          "username": "dave",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:32:00Z",
+          "event": "login_failed",
+          "username": "erin",
+          "source_ip": "203.0.113.10"
+        },
+        {
+          "timestamp": "2026-11-02T09:34:00Z",
+          "event": "login_success",
+          "username": "erin",
+          "source_ip": "203.0.113.10"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HM08",
+      "label": "malicious",
+      "description": "Slow guessing from an address the account used before",
+      "expected_rules": [],
+      "min_severity": "MEDIUM",
+      "authentication": [
+        {
+          "timestamp": "2026-11-01T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:06:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:12:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:18:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:24:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:30:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:36:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HB01",
+      "label": "benign",
+      "description": "Device keeps retrying an old password, never succeeds",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:06:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:12:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:18:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:24:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:30:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:36:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:42:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HB02",
+      "label": "benign",
+      "description": "Device retries an old password until it is updated, new address",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:06:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:12:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:18:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:24:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:30:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:37:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HB03",
+      "label": "benign",
+      "description": "Device retries an old password until updated, known address",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-01T09:00:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:06:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:12:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:18:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:24:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:30:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:37:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HB04",
+      "label": "benign",
+      "description": "Five office users mistype over 45 minutes, all succeed",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:11:00Z",
+          "event": "login_failed",
+          "username": "bob",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:12:00Z",
+          "event": "login_success",
+          "username": "bob",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:22:00Z",
+          "event": "login_failed",
+          "username": "carol",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:23:00Z",
+          "event": "login_success",
+          "username": "carol",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:33:00Z",
+          "event": "login_failed",
+          "username": "dave",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:34:00Z",
+          "event": "login_success",
+          "username": "dave",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:44:00Z",
+          "event": "login_failed",
+          "username": "erin",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:45:00Z",
+          "event": "login_success",
+          "username": "erin",
+          "source_ip": "192.0.2.50"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HB05",
+      "label": "benign",
+      "description": "Password expiry day: four office users fail and give up",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:09:00Z",
+          "event": "login_failed",
+          "username": "bob",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:18:00Z",
+          "event": "login_failed",
+          "username": "carol",
+          "source_ip": "192.0.2.50"
+        },
+        {
+          "timestamp": "2026-11-02T09:27:00Z",
+          "event": "login_failed",
+          "username": "dave",
+          "source_ip": "192.0.2.50"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HB06",
+      "label": "benign",
+      "description": "Mobile user mistypes while the address changes, then succeeds",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.20"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.21"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.22"
+        },
+        {
+          "timestamp": "2026-11-02T09:03:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "198.51.100.23"
+        },
+        {
+          "timestamp": "2026-11-02T09:05:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "198.51.100.30"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HB07",
+      "label": "benign",
+      "description": "User mistypes on a laptop and a phone, then succeeds",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:02:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.6"
+        },
+        {
+          "timestamp": "2026-11-02T09:03:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.6"
+        },
+        {
+          "timestamp": "2026-11-02T09:04:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HB08",
+      "label": "benign",
+      "description": "Four users on their own addresses mistype once, then succeed",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.1"
+        },
+        {
+          "timestamp": "2026-11-02T09:01:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.1"
+        },
+        {
+          "timestamp": "2026-11-02T09:15:00Z",
+          "event": "login_failed",
+          "username": "bob",
+          "source_ip": "192.0.2.2"
+        },
+        {
+          "timestamp": "2026-11-02T09:16:00Z",
+          "event": "login_success",
+          "username": "bob",
+          "source_ip": "192.0.2.2"
+        },
+        {
+          "timestamp": "2026-11-02T09:30:00Z",
+          "event": "login_failed",
+          "username": "carol",
+          "source_ip": "192.0.2.3"
+        },
+        {
+          "timestamp": "2026-11-02T09:31:00Z",
+          "event": "login_success",
+          "username": "carol",
+          "source_ip": "192.0.2.3"
+        },
+        {
+          "timestamp": "2026-11-02T09:45:00Z",
+          "event": "login_failed",
+          "username": "dave",
+          "source_ip": "192.0.2.4"
+        },
+        {
+          "timestamp": "2026-11-02T09:46:00Z",
+          "event": "login_success",
+          "username": "dave",
+          "source_ip": "192.0.2.4"
+        }
+      ],
+      "system": []
+    },
+    {
+      "id": "HB09",
+      "label": "benign",
+      "description": "One mistype a day for five days, then success",
+      "expected_rules": [],
+      "authentication": [
+        {
+          "timestamp": "2026-11-02T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-03T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-04T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-05T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-06T09:00:00Z",
+          "event": "login_failed",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        },
+        {
+          "timestamp": "2026-11-06T09:01:00Z",
+          "event": "login_success",
+          "username": "alice",
+          "source_ip": "192.0.2.5"
+        }
+      ],
+      "system": []
+    }
+  ]
+}

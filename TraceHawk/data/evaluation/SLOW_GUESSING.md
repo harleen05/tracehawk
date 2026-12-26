@@ -1,0 +1,20 @@
+# Slow and distributed guessing set
+
+17 synthetic scenarios (8 malicious, 9 benign) in `slow_guessing.json`, kept separate from the original 24 so their figures stay comparable.
+
+## Baseline (before any new rule)
+
+| Level | TP | FP | FN | TN |
+|---|---|---|---|---|
+| Any incident | 0 | 0 | 8 | 9 |
+| MEDIUM or higher | 0 | 0 | 8 | 9 |
+
+No current rule raises anything on this set.
+
+## How it was labelled
+
+Labels and minimum severities were fixed before any new rule was written, but with the planned thresholds already known. This is therefore not an independent or blind test. Some cases deliberately fall outside the planned windows or thresholds (HM02, HM03, HM05, HM08).
+
+Some benign and malicious cases contain the same kind of event sequence (HB02 and HM01). Authentication logs alone cannot tell them apart.
+
+`expected_rules` is empty because no rule for these patterns exists yet. New rule IDs may be added when rules are built; labels and minimum severities stay fixed.

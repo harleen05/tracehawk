@@ -1,5 +1,14 @@
 # Changelog
 
+## TraceHawk update — Slow and distributed guessing baseline
+
+- Added 17 labelled synthetic scenarios in `data/evaluation/slow_guessing.json`; the original 24 are unchanged.
+- `evaluate.py` scores the new set separately.
+- Recorded the baseline and labelling method in `data/evaluation/SLOW_GUESSING.md`.
+- Added 1 test. Detection behaviour is unchanged.
+
+Validation: 105 tests passed on Python 3.13.3 (Linux); the original evaluation scores are unchanged.
+
 ## TraceHawk update — README for presentation
 
 - Reorganised the README: sample result, architecture diagram, code layout, design decisions, rule weights, Windows and Linux run steps, evaluation results and limits.

@@ -65,3 +65,12 @@ def test_grouping_labels_reference_real_events_once():
             f"AUTHENTICATION_{n:04d}"
             for n in range(1, len(scenario["events"]) + 1)
         ]
+
+
+def test_slow_guessing_set_is_separate_and_has_both_labels():
+    hard = load_scenarios(ROOT / "data" / "evaluation" / "slow_guessing.json")
+    original = {scenario["id"] for scenario in load_scenarios(DATASET)}
+
+    assert not original & {scenario["id"] for scenario in hard}
+    assert {scenario["label"] for scenario in hard} == {"malicious", "benign"}
+    assert evaluate(hard, CONFIG)["scenario_count"] == len(hard)

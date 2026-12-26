@@ -75,6 +75,21 @@ def main():
             f"{item['wrongly_split_pairs']} wrongly split"
         )
 
+    slow = evaluate(
+        load_scenarios(ROOT / "data" / "evaluation" / "slow_guessing.json"),
+        str(ROOT / "config.json"),
+    )
+    report["slow_guessing"] = slow
+    print(f"\nSlow and distributed guessing set ({slow['scenario_count']} scenarios)")
+    print(header)
+    for name, result in slow["scenario_level"].items():
+        print(_row(name, result))
+    for item in slow["scenarios"]:
+        if item["under_prioritised"] or item["benign_incident"]:
+            outcome = item["highest_severity"] or "none"
+            wanted = item["min_severity"] or "no incident"
+            print(f"  {item['id']} {item['description']}: {outcome}, wants {wanted}")
+
     output = ROOT / "data" / "output" / "evaluation_report.json"
     export_json(report, str(output))
     print(f"\nSaved: {output.relative_to(ROOT)}")
