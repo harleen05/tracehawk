@@ -35,3 +35,12 @@ Precision improved and recall fell. All remaining errors are in G07: slow guessi
 | MEDIUM or higher | 0.75 | 0.50 | 0.60 | 0.17 |
 
 Resolved: M08. TH-008 was designed with M08 known, so this is in-sample. The false-positive rate on this set is unchanged, but the rule does raise a false alarm on HB02 in `slow_guessing.json`.
+
+## TH-010 (distributed guessing)
+
+| Scenario level | Precision | Recall | F1 | False-positive rate |
+|---|---|---|---|---|
+| Any incident | 0.69 | 0.92 | 0.79 | 0.42 |
+| MEDIUM or higher | 0.78 | 0.58 | 0.67 | 0.17 |
+
+Resolved: M09. TH-010 was designed with M09 known, so this is in-sample. It raises a false alarm on HB06 in `slow_guessing.json`.

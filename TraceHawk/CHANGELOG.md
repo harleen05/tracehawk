@@ -1,5 +1,16 @@
 # Changelog
 
+## TraceHawk update — Distributed password guessing (TH-010)
+
+- Added TH-010 (weight 30): first observed success from an IP after failures on the account from 4 or more IPs within 15 minutes.
+- Added `distributed_min_ips` and `distributed_window_minutes` to `config.json`.
+- Added TH-010 to the expected rules of M09, HM04 and HM05. Labels and minimum severities are unchanged.
+- M09 and HM04 are now raised. HB06 is a new, known false alarm.
+- Original set F1: 0.74 to 0.79 (any incident), 0.60 to 0.67 (MEDIUM or higher). These are in-sample results.
+- Added 7 tests.
+
+Validation: 120 tests passed on Python 3.13.3 (Linux); the sample result is unchanged.
+
 ## TraceHawk update — Slow password guessing (TH-008)
 
 - Added TH-008 (weight 30): first observed success from an IP after 5 or more failures on one account within 60 minutes. Fast bursts are left to TH-002.

@@ -33,6 +33,8 @@ SCHEMA = {
         "spray_max_success_ratio": _number(0, 1),
         "slow_guess_threshold": _integer(2),
         "slow_guess_window_minutes": _integer(1),
+        "distributed_min_ips": _integer(2),
+        "distributed_window_minutes": _integer(1),
     },
     "correlation": {
         "time_window_minutes": _integer(1),

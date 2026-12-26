@@ -7,7 +7,9 @@
     "duplicate_count_tolerance_seconds": 2,
     "spray_max_success_ratio": 0.5,
     "slow_guess_threshold": 5,
-    "slow_guess_window_minutes": 60
+    "slow_guess_window_minutes": 60,
+    "distributed_min_ips": 4,
+    "distributed_window_minutes": 15
   },
   "correlation": {
     "time_window_minutes": 10,

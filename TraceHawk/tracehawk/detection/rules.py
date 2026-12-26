@@ -705,6 +705,72 @@ def detect_slow_guessing(
 
 
 # ---------------------------------------------------------
+# TH-010: DISTRIBUTED PASSWORD GUESSING FOLLOWED BY SUCCESS
+# ---------------------------------------------------------
+
+def detect_distributed_guessing(events, min_ips=4, window_minutes=15):
+    """
+    Detect failures for one account from several IPs, followed by the
+    first observed success from an address for that account.
+
+    A success from an address the account has used before does not alert,
+    and neither do failures without a success. A failure without a source
+    IP is not counted.
+    """
+    window = timedelta(minutes=window_minutes)
+    failures = {}
+    seen = set()
+    alerts = []
+
+    # At equal timestamps, failures are processed before successes.
+    for event in sorted(
+        events,
+        key=lambda item: (
+            item["timestamp"], item["event_type"] == "login_success"
+        ),
+    ):
+        username = event.get("username")
+        ip = event.get("source_ip")
+        if not username or not ip:
+            continue
+
+        if event["event_type"] == "login_failed":
+            failures.setdefault(username, []).append(event)
+
+        elif event["event_type"] == "login_success":
+            if (username, ip) in seen:
+                continue
+            seen.add((username, ip))
+
+            recent = [
+                failure for failure in failures.get(username, [])
+                if event["timestamp"] - failure["timestamp"] <= window
+            ]
+            addresses = {failure["source_ip"] for failure in recent}
+            if len(addresses) < min_ips:
+                continue
+
+            alerts.append(
+                make_alert(
+                    rule_id="TH-010",
+                    rule_name="Successful login after distributed guessing",
+                    username=username,
+                    source_ip=ip,
+                    evidence_events=recent + [event],
+                    reason=(
+                        f"First observed success from this address followed "
+                        f"failures from {len(addresses)} addresses "
+                        f"(threshold: {min_ips} within "
+                        f"{window_minutes} minutes)."
+                    ),
+                    severity_recommendation="MEDIUM",
+                )
+            )
+
+    return alerts
+
+
+# ---------------------------------------------------------
 # DETECTION CONFIGURATION
 # ---------------------------------------------------------
 
@@ -813,6 +879,14 @@ def run_detection(
             fast_threshold=threshold,
             fast_window_minutes=window_minutes,
             tolerance_seconds=tolerance,
+        )
+    )
+
+    alerts.extend(
+        detect_distributed_guessing(
+            events,
+            min_ips=config.get("distributed_min_ips", 4),
+            window_minutes=config.get("distributed_window_minutes", 15),
         )
     )
 

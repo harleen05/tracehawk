@@ -325,7 +325,9 @@
       "id": "M09",
       "label": "malicious",
       "description": "Failures from five addresses against one account, then success",
-      "expected_rules": [],
+      "expected_rules": [
+        "TH-010"
+      ],
       "min_severity": "MEDIUM",
       "authentication": [
         {

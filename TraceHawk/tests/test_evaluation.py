@@ -84,3 +84,11 @@ def test_slow_guessing_is_raised_at_medium_by_the_pipeline():
     result = run_scenario(scenario, CONFIG)
 
     assert result == {"fired_rules": ["TH-008"], "highest_severity": "MEDIUM"}
+
+
+def test_distributed_guessing_is_raised_at_medium_by_the_pipeline():
+    scenario = next(s for s in load_scenarios(DATASET) if s["id"] == "M09")
+
+    result = run_scenario(scenario, CONFIG)
+
+    assert result == {"fired_rules": ["TH-010"], "highest_severity": "MEDIUM"}

@@ -27,3 +27,12 @@ Some benign and malicious cases contain the same kind of event sequence (HB02 an
 | MEDIUM or higher | 1 | 1 | 7 | 8 |
 
 HM01 is raised. HB02 is a false alarm. HM02, HM03 and HM08 are slow guessing outside the rule's limits and remain missed.
+
+## After TH-010
+
+| Level | TP | FP | FN | TN |
+|---|---|---|---|---|
+| Any incident | 2 | 2 | 6 | 7 |
+| MEDIUM or higher | 2 | 2 | 6 | 7 |
+
+HM04 is also raised. HB06 is a new false alarm. HM05 is distributed guessing outside the window and remains missed.

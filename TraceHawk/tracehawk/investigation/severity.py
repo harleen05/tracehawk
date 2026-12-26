@@ -7,6 +7,7 @@ RULE_WEIGHTS = {
     "TH-006": 55,
     "TH-007": 55,
     "TH-008": 30,
+    "TH-010": 30,
 }
 
 # A rule is not scored when a listed rule's evidence already covers all of it.
@@ -26,6 +27,7 @@ RULE_DESCRIPTIONS = {
     "TH-006": "Privilege activity after suspicious authentication",
     "TH-007": "Successful login after password spraying",
     "TH-008": "Successful login after slow password guessing",
+    "TH-010": "Successful login after distributed guessing",
 }
 
 

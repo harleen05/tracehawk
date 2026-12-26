@@ -7,6 +7,7 @@ from tracehawk.detection.rules import (
     detect_post_auth_privilege_activity,
     detect_success_after_spray,
     detect_slow_guessing,
+    detect_distributed_guessing,
 )
 
 
@@ -469,3 +470,65 @@ def test_slow_guessing_does_not_combine_accounts_or_addresses():
 
     assert detect_slow_guessing(events) == []
 
+
+
+# ---------------------------------------------------------
+# TH-010: DISTRIBUTED GUESSING FOLLOWED BY SUCCESS
+# ---------------------------------------------------------
+
+def distributed_events(addresses=4, success_minute=5):
+    start = make_start()
+    events = [
+        make_event(
+            f"F{number}", start + timedelta(minutes=number),
+            source_ip=f"198.51.100.{number + 1}",
+        )
+        for number in range(addresses)
+    ]
+    if success_minute is not None:
+        events.append(make_event(
+            "S1", start + timedelta(minutes=success_minute),
+            "login_success", source_ip="198.51.100.99",
+        ))
+    return events
+
+
+def test_distributed_guessing_then_success_alerts():
+    alerts = detect_distributed_guessing(distributed_events())
+
+    assert [alert["rule_id"] for alert in alerts] == ["TH-010"]
+    assert alerts[0]["event_ids"] == ["F0", "F1", "F2", "F3", "S1"]
+
+
+def test_distributed_guessing_needs_enough_addresses():
+    assert detect_distributed_guessing(distributed_events(addresses=3)) == []
+
+
+def test_distributed_guessing_needs_a_success():
+    events = distributed_events(success_minute=None)
+
+    assert detect_distributed_guessing(events) == []
+
+
+def test_distributed_guessing_ignores_old_failures():
+    events = distributed_events(success_minute=16)
+
+    assert detect_distributed_guessing(events) == []
+
+
+def test_distributed_guessing_ignores_an_address_used_before():
+    earlier = make_event(
+        "S0", make_start() - timedelta(days=1), "login_success",
+        source_ip="198.51.100.99",
+    )
+
+    events = [earlier] + distributed_events()
+
+    assert detect_distributed_guessing(events) == []
+
+
+def test_distributed_guessing_does_not_combine_accounts():
+    events = distributed_events()
+    events[0]["username"] = "bob"
+
+    assert detect_distributed_guessing(events) == []
